@@ -16,6 +16,8 @@ Ambientes que não são de produção ficam bloqueados para buscadores.
 
 A resposta da CAIXA usada aqui traz a data do próximo concurso, mas não o horário do sorteio. O horário mudou mais de uma vez em 2026, então o site não o presume: **um administrador confirma o horário de cada concurso** em `/admin`. Até lá, o concurso não aparece.
 
+**Acesso à fonte ainda não validado.** Em 29/12/2026, `servicebus2.caixa.gov.br` respondeu 403 (bloqueio do próprio serviço) às consultas feitas do ambiente de desenvolvimento, em nuvem nos Estados Unidos. O leitor da resposta só foi testado com um exemplo escrito para os testes. Antes do lançamento, teste a consulta a partir da hospedagem escolhida. Se ela também for recusada, use `SOURCE_ADAPTER=manual` e importe os resultados em `/admin`.
+
 - A data é conferida a cada 30 minutos, ou a cada 5 minutos entre duas horas antes e duas horas depois do sorteio.
 - Se a confirmação vencer e a fonte falhar, novas gerações param. O que já foi emitido continua no ar.
 - Se a data mudar, o horário precisa ser confirmado de novo.
