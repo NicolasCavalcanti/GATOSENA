@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { db } from './db';
 import { applySource, refreshSource } from './draws';
 import { publishEngine, verifyEngine } from './engine/configs';
+import { METHODS } from './engine/predictions';
 import { importHistory, publishHistory } from './history';
 import { cleanup } from './maintenance';
 import { normalizeNumbers } from './numbers';
@@ -48,8 +49,12 @@ export const ACTIONS: Record<string, Action> = {
 
   async cadastrar_motor(f, actor) {
     const version = need(f('versao'), 'a versão'), adapter = f('adaptador');
-    if (adapter !== 'http' && adapter !== 'process') throw new Error('Adaptador inválido.');
+    if (!['registro', 'http', 'process'].includes(adapter)) throw new Error('Adaptador inválido.');
     const params = f('parametros') ? parse(f('parametros')) : {};
+    if (adapter === 'registro') {
+      if (!METHODS.includes(f('metodo') as any)) throw new Error('Escolha o método.');
+      params.method = f('metodo');
+    }
     await (await db()).tx(async (q) => {
       const r = await q.query('insert into gs.engine_configs (id, version, adapter, params) values ($1,$2,$3,$4) on conflict do nothing returning id', [randomUUID(), version, adapter, JSON.stringify(params)]);
       if (!r.length) throw new Error('Esta versão já existe. Uma mudança no motor exige uma versão nova.');
@@ -69,6 +74,17 @@ export const ACTIONS: Record<string, Action> = {
     const reason = need(f('motivo'), 'o motivo');
     await (await db()).tx(async (q) => { await q.query('update gs.engine_configs set published = false where id = $1', [f('id')]); await audit(q, actor, 'motor_despublicado', { target: f('id'), reason }); });
     return 'Configuração retirada. Novas gerações ficam indisponíveis.';
+  },
+
+  async adicionar_consenso(f, actor) {
+    const size = int(f('tamanho'), 'Tamanho do jogo'), candidates = int(f('candidatos'), 'Quantidade de candidatos');
+    if (size < 6 || candidates > 20 || candidates <= size) throw new Error('Use de 6 a 20 dezenas, com mais candidatos que dezenas finais.');
+    await (await db()).tx(async (q) => {
+      const r = await q.query('insert into gs.consensus_combos (ticket_size, candidate_size, created_by) values ($1,$2,$3) on conflict do nothing returning 1', [size, candidates, actor]);
+      if (!r.length) throw new Error('Esta combinação já está na lista.');
+      await audit(q, actor, 'consenso_adicionado', { target: `${size} de ${candidates}` });
+    });
+    return `Consenso de ${size} dezenas com ${candidates} candidatos por modelo. Será calculado na próxima rodada do motor.`;
   },
 
   async importar_historico(f, actor) { await (await db()).tx((q) => importHistory(q, parse(f('json')), actor)); return 'Histórico conferido e importado. Falta publicar.'; },

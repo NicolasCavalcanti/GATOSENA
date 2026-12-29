@@ -36,9 +36,10 @@ Para testar com um Postgres real, aplique as migrações em um banco descartáve
 |---|---|
 | `src/pages` | Páginas e rotas da API em `/api/v1` |
 | `src/lib` | Regras: concursos, simulação, histórico, links, cards, sessão, administração |
-| `src/lib/engine` | Adaptador do motor existente. Este repositório **não contém um motor** |
+| `src/lib/engine` | Adaptadores do motor e registro das previsões |
 | `src/lib/source` | Adaptador da fonte oficial |
 | `src/scripts` | JavaScript do navegador, sem framework |
+| `motor` | Motor PayDay em Python (`motor/pacote`, sem alteração) e o processo que calcula e registra as previsões |
 | `db/migrations` | Estrutura do banco |
 | `brand` | Marca em SVG e PNG |
 

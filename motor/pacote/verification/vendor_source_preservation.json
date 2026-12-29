@@ -1,0 +1,15 @@
+{
+  "source": "PayDay_MegaSena_9_Dezenas_Modelos_v0.4.zip",
+  "modules_preserved_byte_for_byte": {
+    "inference.py": true,
+    "set_distribution.py": true,
+    "regime_models.py": true,
+    "training_features.py": true,
+    "evaluation.py": true,
+    "ticket_selection.py": true,
+    "environment.py": true,
+    "reservoir_set.py": true,
+    "neural_set.py": true
+  },
+  "consensus_preserved_from_twenty_study": true
+}

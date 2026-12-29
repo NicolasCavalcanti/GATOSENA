@@ -1,8 +1,10 @@
 ---
+import Previsoes from '../../components/Previsoes.astro';
 import Base from '../../layouts/Base.astro';
 import { currentAdmin } from '../../lib/admin';
 import { db } from '../../lib/db';
 import { engineAdapter } from '../../lib/engine';
+import { METHODS, METHOD_NAMES } from '../../lib/engine/predictions';
 import { launchPending } from '../../lib/launch';
 import { flags } from '../../lib/settings';
 import { brDate, spDate, spTime } from '../../lib/time';
@@ -48,14 +50,16 @@ const LABEL: Record<string, string> = { simulation_enabled: 'Geração', sharing
     </section>
 
     <section class="cartao"><h2>Motor</h2>
-      {engines.map((e) => <div class="item"><p><strong>{e.version}</strong> ({e.adapter}{engineAdapter(e.adapter) ? '' : ', não configurado neste ambiente'}). {e.published ? 'Publicado.' : 'Não publicado.'} Tamanhos homologados: {e.supported.length ? e.supported.join(', ') : 'nenhum'}.</p>
+      {engines.map((e) => <div class="item"><p><strong>{e.version}</strong> ({e.adapter}{e.params.method && `, ${METHOD_NAMES[e.params.method as keyof typeof METHOD_NAMES]}`}{engineAdapter(e.adapter) ? '' : ', não configurado neste ambiente'}). {e.published ? 'Publicado.' : 'Não publicado.'} Tamanhos homologados: {e.supported.length ? e.supported.join(', ') : 'nenhum'}.</p>
         {e.verification?.matriz?.some((x: any) => !x.ok) && <p>Falhas: {e.verification.matriz.filter((x: any) => !x.ok).map((x: any) => `${x.numberCount} (${x.error})`).join('; ')}</p>}
         {e.adapter !== 'test-double' && <div class="linha"><form method="post" action="/api/admin"><input type="hidden" name="acao" value="homologar_motor" /><input type="hidden" name="id" value={e.id} /><button class="botao leve">Homologar 6 a 20</button></form>
           {e.published ? <form method="post" action="/api/admin" class="linha"><input type="hidden" name="acao" value="despublicar_motor" /><input type="hidden" name="id" value={e.id} /><input name="motivo" aria-label="Motivo" placeholder="Motivo" required /><button class="botao leve">Retirar</button></form>
             : <form method="post" action="/api/admin"><input type="hidden" name="acao" value="publicar_motor" /><input type="hidden" name="id" value={e.id} /><button class="botao" disabled={!e.verified_at}>Publicar</button></form>}</div>}</div>)}
       <details><summary>Cadastrar versão do motor</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="cadastrar_motor" />
-        <label>Versão <input name="versao" required /></label><label>Adaptador <select name="adaptador"><option value="http">Serviço HTTP (ENGINE_URL)</option><option value="process">Programa local (ENGINE_COMMAND)</option></select></label><label>Parâmetros internos em JSON <textarea name="parametros" rows="3"></textarea></label><button class="botao">Cadastrar</button></form></details>
+        <label>Versão <input name="versao" required /></label><label>Adaptador <select name="adaptador"><option value="registro">Previsões registradas (motor/calcular.py)</option><option value="http">Serviço HTTP (ENGINE_URL)</option><option value="process">Programa local (ENGINE_COMMAND)</option></select></label><label>Método, para previsões registradas <select name="metodo">{METHODS.map((x) => <option value={x} selected={x === 'ridge'}>{METHOD_NAMES[x]}</option>)}</select></label><label>Parâmetros internos em JSON <textarea name="parametros" rows="3"></textarea></label><button class="botao">Cadastrar</button></form></details>
     </section>
+
+    <Previsoes />
 
     <section class="cartao"><h2>Histórico do estudo</h2>
       {histories.map((h) => <div class="item"><p>{h.version}, {h.number_count} dezenas, {h.evaluation_type}: {h.sample_size} concursos de {brDate(h.period_start)} a {brDate(h.period_end)}. Faixas de 0 a 6: {h.matches.join(', ')}. {h.published ? 'Publicado.' : 'Não publicado.'}</p>

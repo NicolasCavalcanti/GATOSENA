@@ -41,6 +41,8 @@ export const env = {
   get engineUrl() { return get('ENGINE_URL'); },
   get engineToken() { return get('ENGINE_TOKEN'); },
   get engineCommand() { return get('ENGINE_COMMAND'); },
+  /** Credencial do processo que calcula e registra as previsões. */
+  get motorToken() { return get('MOTOR_TOKEN'); },
   /** Double de teste: números fictícios, sempre identificados na tela. Nunca em produção. */
   get testDouble() { return get('ENGINE_TEST_DOUBLE') === 'true' && !this.isProduction; },
   get googleVerification() { return get('GOOGLE_SITE_VERIFICATION'); },

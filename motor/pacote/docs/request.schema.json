@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:payday:predict-request:1.0.0",
+  "title": "PayDay prediction request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "contest": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "draw_date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "uniform",
+        "ridge",
+        "ensemble",
+        "consensus"
+      ],
+      "default": "consensus"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "snapshot",
+        "replay"
+      ],
+      "default": "snapshot"
+    },
+    "ticket_size": {
+      "type": "integer",
+      "minimum": 6,
+      "maximum": 20
+    },
+    "candidate_size": {
+      "type": "integer",
+      "minimum": 6,
+      "maximum": 20
+    },
+    "price_per_simple_cents": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "price_as_of": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  },
+  "required": [
+    "contest",
+    "draw_date",
+    "ticket_size"
+  ],
+  "dependentRequired": {
+    "price_per_simple_cents": [
+      "price_as_of"
+    ],
+    "price_as_of": [
+      "price_per_simple_cents"
+    ]
+  }
+}

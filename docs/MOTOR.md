@@ -1,8 +1,60 @@
 # Motor e histórico
 
-O motor existente entra por um adaptador. Sem motor homologado e publicado, o site responde que a geração está indisponível e não cria números substitutos.
+Sem motor homologado e publicado, o site responde que a geração está indisponível e não cria números substitutos.
 
-## Entrada e saída
+O motor entregue é o PayDay 1.0.0, em Python 3.12. Ele fica em `motor/pacote`, sem alteração. O público recebe a combinação do método **Ridge**. Os outros métodos e os indicadores só aparecem em `/admin`.
+
+## Como funciona
+
+1. `motor/calcular.py` roda em um processo separado do site, no GitHub Actions (`.github/workflows/motor.yml`), a cada 30 minutos.
+2. Ele pede ao site o histórico oficial e o próximo concurso. Se não há nada novo, termina em segundos.
+3. Se saiu um resultado, treina um novo snapshot com `payday_engine refit`, partindo sempre do snapshot entregue. Hiperparâmetros, calibração e sementes não mudam. O relatório e os hashes são conferidos antes do uso.
+4. Calcula os quatro métodos de 6 a 20 dezenas, mais os consensos com candidatos separados, e envia tudo ao site.
+5. O site confere concurso, data, histórico e hashes e grava cada resposta inteira em `gs.predictions`.
+6. Depois do sorteio, os acertos são calculados com `score_ticket` e gravados em `gs.prediction_scores`.
+
+O banco recusa previsões depois do horário do sorteio e recusa alterar ou apagar um registro. Enquanto o cálculo de um concurso não chega, o site informa que a geração está indisponível.
+
+| Método | Identificador | Onde aparece |
+|---|---|---|
+| Ridge | `ridge` | Público e administração |
+| Ensemble | `ensemble` | Administração |
+| Consenso Ridge + ensemble | `consensus` | Administração |
+| Uniforme de referência | `uniform` | Administração |
+
+No consenso, `ticket_size` é o jogo final e `candidate_size` é quantas dezenas cada modelo oferece. O padrão é o mesmo valor nos dois. Outras combinações, como 7 finais com 9 candidatos, são adicionadas em `/admin`. Se houver mais dezenas comuns que vagas, o motor recusa, e o painel mostra a combinação como inviável.
+
+O painel mostra três medidas separadas: a probabilidade matemática, a estimativa experimental do ensemble e os pontos do consenso. As duas últimas não são a chance real. A avaliação do pacote não demonstrou vantagem preditiva.
+
+## Colocar em operação
+
+1. Defina `MOTOR_TOKEN` no site.
+2. No GitHub, em Settings > Secrets and variables > Actions, crie a variável `MOTOR_SITE_URL` e o segredo `MOTOR_TOKEN` com o mesmo valor. Sem a variável, o processo não roda.
+3. Em banco novo, rode `python motor/iniciar.py --resultados` uma vez para carregar os 3.099 concursos do pacote.
+4. Em `/admin`, confirme o próximo concurso e rode o processo do motor.
+5. Cadastre a versão com o adaptador “Previsões registradas” e o método Ridge. Homologue e publique.
+6. Rode `python motor/iniciar.py --avaliacao VERSAO` e publique o histórico de cada quantidade, se quiser mostrá-lo.
+
+O GitHub desliga tarefas agendadas de repositórios públicos depois de 60 dias sem atividade. O painel avisa quando falta o cálculo do próximo concurso.
+
+## Rodar e testar
+
+```bash
+python3.12 -m venv .venv && . .venv/bin/activate
+pip install -r motor/pacote/requirements-full.txt
+pip install -r motor/pacote/requirements-torch-cpu.txt
+export PYTHONPATH=motor/pacote/src MKL_CBWR=COMPATIBLE
+python motor/pacote/scripts/verify_delivery.py --full
+python -m unittest discover -s motor/tests -v
+```
+
+`MKL_CBWR=COMPATIBLE` é necessário. Sem ele, a parte neural varia cerca de 5 × 10⁻¹² conforme o processador, e a verificação completa do pacote falha na tolerância de 10⁻¹², embora as dezenas sejam as mesmas. `calcular.py` já define essa opção.
+
+## Outros adaptadores
+
+O site também aceita um motor externo, por HTTP ou programa local.
+
+### Entrada e saída
 
 O motor recebe um JSON:
 
@@ -18,7 +70,7 @@ O motor recebe um JSON:
 
 `results` traz só concursos anteriores ao alvo. A resposta é `{ "numbers": [..], "seed": "opcional" }`, em até 30 segundos. O servidor confere quantidade, faixa de 1 a 60 e repetição, e ordena os números. A semente fica guardada no banco e nunca sai na API.
 
-## Duas formas de conectar
+### Formas de conectar
 
 | Adaptador | Configuração | Quando usar |
 |---|---|---|

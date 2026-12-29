@@ -1,0 +1,23 @@
+{
+  "recorded_at_utc": "2026-12-29T14:09:24.210965+00:00",
+  "client_date": "2026-12-29",
+  "source_url": "https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena",
+  "source_web_reference": "turn674631058view0",
+  "initial_web_reference": "turn837554031view1",
+  "acquisition_method": "Public API opened successfully through web tool; all 76 rendered JSON lines parsed and saved as normalized JSON. Original HTTP response bytes not preserved.",
+  "direct_urllib_attempt_http_status": 403,
+  "stored_json_sha256": "645af08136c4c7f4561274fcce06eab2e034fd7a211283b1903a83d8b2c7270b",
+  "stored_json_bytes": 1838,
+  "last_contest": 3099,
+  "last_date": "15/12/2026",
+  "last_numbers_sorted": [
+    28,
+    30,
+    33,
+    43,
+    51,
+    57
+  ],
+  "next_contest": 3100,
+  "next_date_as_published": "01/01/2027"
+}

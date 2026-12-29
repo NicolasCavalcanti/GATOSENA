@@ -1,0 +1,117 @@
+{
+  "status": "complete",
+  "analysis_status": "exploratory_reused_history",
+  "method": "replay_of_pre_draw_historical_distributions",
+  "training_performed": false,
+  "contest_start": 2480,
+  "contest_end": 3099,
+  "n_contests": 620,
+  "ticket_size": 20,
+  "consensus_candidate_size": 20,
+  "primary_endpoint": "number_of_draws_with_all_six_inside_the_selected_ticket",
+  "metrics": {
+    "uniform": {
+      "n_contests": 620,
+      "sum_hits": 1273,
+      "mean_hits": 2.053225806451613,
+      "draws_by_exact_hits": [
+        47,
+        151,
+        218,
+        143,
+        49,
+        11,
+        1
+      ],
+      "six_hit_draws": 1,
+      "six_hit_rate": 0.0016129032258064516,
+      "sena_p_value_one_sided": 0.38133839809662495,
+      "sena_p_value_holm_three_models": null
+    },
+    "ensemble": {
+      "n_contests": 620,
+      "sum_hits": 1274,
+      "mean_hits": 2.054838709677419,
+      "draws_by_exact_hits": [
+        45,
+        151,
+        209,
+        160,
+        50,
+        5,
+        0
+      ],
+      "six_hit_draws": 0,
+      "six_hit_rate": 0.0,
+      "sena_p_value_one_sided": 1.0,
+      "sena_p_value_holm_three_models": 1.0
+    },
+    "ridge": {
+      "n_contests": 620,
+      "sum_hits": 1215,
+      "mean_hits": 1.9596774193548387,
+      "draws_by_exact_hits": [
+        55,
+        165,
+        221,
+        122,
+        43,
+        14,
+        0
+      ],
+      "six_hit_draws": 0,
+      "six_hit_rate": 0.0,
+      "sena_p_value_one_sided": 1.0,
+      "sena_p_value_holm_three_models": 1.0
+    },
+    "consensus": {
+      "n_contests": 620,
+      "sum_hits": 1245,
+      "mean_hits": 2.0080645161290325,
+      "draws_by_exact_hits": [
+        49,
+        159,
+        206,
+        159,
+        38,
+        9,
+        0
+      ],
+      "six_hit_draws": 0,
+      "six_hit_rate": 0.0,
+      "sena_p_value_one_sided": 1.0,
+      "sena_p_value_holm_three_models": 1.0
+    }
+  },
+  "uniform_reference": {
+    "ticket_size": 20,
+    "draw_size": 6,
+    "population_size": 60,
+    "simple_combinations": 38760,
+    "total_outcomes": 50063860,
+    "sena_probability": {
+      "numerator": 102,
+      "denominator": 131747,
+      "value": 0.0007742111774841173,
+      "percent": 0.07742111774841173,
+      "one_in": 1291.637254901961
+    },
+    "hit_distribution": [
+      0.07666967748791244,
+      0.26286746567284264,
+      0.34683901720722293,
+      0.22497665981009055,
+      0.07548558980470144,
+      0.012387378839745876,
+      0.0007742111774841173
+    ],
+    "expected_hits": 2.0,
+    "variance_hits": 1.2203389830508478,
+    "cost": null,
+    "assumptions": "uniform independent 6-of-60 draws; complete ticket, no reduced wheel"
+  },
+  "historical_input_sha256": "9b954c2e574075fa1f07ed13c2be768f33881c4177edb73544d5cea87e7919c7",
+  "max_recomputed_marginal_difference": 6.938893903907228e-17,
+  "multiple_testing": "Holm across ensemble, Ridge and consensus for the primary endpoint only; not a project-wide correction",
+  "interpretation": "Past results and model probabilities do not establish future predictive advantage. The final full-history refit is not used to score historical draws."
+}

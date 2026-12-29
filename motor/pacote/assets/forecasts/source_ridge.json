@@ -1,0 +1,536 @@
+{
+  "created_at_utc": "2026-12-28T19:43:59.963653+00:00",
+  "target_draw": 3100,
+  "target_date_published_by_api": "2027-01-01",
+  "model": "ridge_var_lag3",
+  "model_scope": "standalone Ridge; no other predictive model contributes",
+  "source_experiment": "original v0.2 algorithm, reevaluated with nine numbers",
+  "ridge_alpha": 1000.0,
+  "warmup": 200,
+  "refit_every": 50,
+  "last_observed_draw": 3099,
+  "last_observed_date": "2026-12-15",
+  "parameter_training_first_draw": 201,
+  "parameter_training_last_draw": 3079,
+  "training_cutoff_explanation": "The original 50-contest refit cadence is preserved; recent observed outcomes still enter the three-lag input.",
+  "feature_draws_latest_first": [
+    3099,
+    3098,
+    3097
+  ],
+  "feature_numbers_latest_first": [
+    [
+      28,
+      30,
+      33,
+      43,
+      51,
+      57
+    ],
+    [
+      14,
+      16,
+      25,
+      33,
+      34,
+      35
+    ],
+    [
+      8,
+      12,
+      33,
+      37,
+      39,
+      60
+    ]
+  ],
+  "selected_numbers_sorted": [
+    5,
+    11,
+    14,
+    16,
+    41,
+    44,
+    52,
+    54,
+    56
+  ],
+  "selected_numbers_ranked": [
+    5,
+    54,
+    52,
+    14,
+    16,
+    56,
+    11,
+    41,
+    44
+  ],
+  "ranking_all_numbers": [
+    {
+      "rank": 1,
+      "number": 5,
+      "selected": true,
+      "model_marginal_probability": 0.133546140329031,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 2,
+      "number": 54,
+      "selected": true,
+      "model_marginal_probability": 0.13032972518290076,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 3,
+      "number": 52,
+      "selected": true,
+      "model_marginal_probability": 0.12658407495989793,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 4,
+      "number": 14,
+      "selected": true,
+      "model_marginal_probability": 0.12539079712387063,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 5,
+      "number": 16,
+      "selected": true,
+      "model_marginal_probability": 0.12390149473667056,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 6,
+      "number": 56,
+      "selected": true,
+      "model_marginal_probability": 0.12331567286402532,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 7,
+      "number": 11,
+      "selected": true,
+      "model_marginal_probability": 0.1205601055131887,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 8,
+      "number": 41,
+      "selected": true,
+      "model_marginal_probability": 0.11824059318717502,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 9,
+      "number": 44,
+      "selected": true,
+      "model_marginal_probability": 0.11635270636741411,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 10,
+      "number": 1,
+      "selected": false,
+      "model_marginal_probability": 0.11628459056477243,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 11,
+      "number": 23,
+      "selected": false,
+      "model_marginal_probability": 0.11537291283951936,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 12,
+      "number": 53,
+      "selected": false,
+      "model_marginal_probability": 0.11410212908498553,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 13,
+      "number": 51,
+      "selected": false,
+      "model_marginal_probability": 0.11397473974665517,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 14,
+      "number": 25,
+      "selected": false,
+      "model_marginal_probability": 0.11257562720132559,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 15,
+      "number": 43,
+      "selected": false,
+      "model_marginal_probability": 0.11075299596140833,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 16,
+      "number": 36,
+      "selected": false,
+      "model_marginal_probability": 0.11016505506281923,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 17,
+      "number": 6,
+      "selected": false,
+      "model_marginal_probability": 0.10959360371517278,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 18,
+      "number": 10,
+      "selected": false,
+      "model_marginal_probability": 0.10953442874775295,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 19,
+      "number": 50,
+      "selected": false,
+      "model_marginal_probability": 0.10926756723855398,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 20,
+      "number": 8,
+      "selected": false,
+      "model_marginal_probability": 0.10838261003405454,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 21,
+      "number": 33,
+      "selected": false,
+      "model_marginal_probability": 0.10831456142481707,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 22,
+      "number": 34,
+      "selected": false,
+      "model_marginal_probability": 0.10737731468002204,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 23,
+      "number": 47,
+      "selected": false,
+      "model_marginal_probability": 0.10726945819114858,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 24,
+      "number": 2,
+      "selected": false,
+      "model_marginal_probability": 0.1059046624822772,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 25,
+      "number": 42,
+      "selected": false,
+      "model_marginal_probability": 0.10467861918451073,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 26,
+      "number": 29,
+      "selected": false,
+      "model_marginal_probability": 0.10445719740848619,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 27,
+      "number": 9,
+      "selected": false,
+      "model_marginal_probability": 0.10410786114780052,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 28,
+      "number": 35,
+      "selected": false,
+      "model_marginal_probability": 0.09991931672387452,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 29,
+      "number": 57,
+      "selected": false,
+      "model_marginal_probability": 0.09981748782141826,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 30,
+      "number": 20,
+      "selected": false,
+      "model_marginal_probability": 0.0994668404725066,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 31,
+      "number": 24,
+      "selected": false,
+      "model_marginal_probability": 0.09916648671394387,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 32,
+      "number": 17,
+      "selected": false,
+      "model_marginal_probability": 0.09891178190031824,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 33,
+      "number": 4,
+      "selected": false,
+      "model_marginal_probability": 0.09869862157238468,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 34,
+      "number": 48,
+      "selected": false,
+      "model_marginal_probability": 0.09851998787967511,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 35,
+      "number": 60,
+      "selected": false,
+      "model_marginal_probability": 0.09816668965767038,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 36,
+      "number": 19,
+      "selected": false,
+      "model_marginal_probability": 0.09754797044299501,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 37,
+      "number": 32,
+      "selected": false,
+      "model_marginal_probability": 0.09615156830564736,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 38,
+      "number": 27,
+      "selected": false,
+      "model_marginal_probability": 0.0954338668686042,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 39,
+      "number": 37,
+      "selected": false,
+      "model_marginal_probability": 0.09526889130706424,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 40,
+      "number": 40,
+      "selected": false,
+      "model_marginal_probability": 0.09467597697834781,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 41,
+      "number": 38,
+      "selected": false,
+      "model_marginal_probability": 0.09354877138164891,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 42,
+      "number": 30,
+      "selected": false,
+      "model_marginal_probability": 0.09311889150054628,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 43,
+      "number": 22,
+      "selected": false,
+      "model_marginal_probability": 0.09174486757149514,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 44,
+      "number": 45,
+      "selected": false,
+      "model_marginal_probability": 0.0898341893832533,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 45,
+      "number": 46,
+      "selected": false,
+      "model_marginal_probability": 0.08924851533282872,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 46,
+      "number": 12,
+      "selected": false,
+      "model_marginal_probability": 0.08841229604625364,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 47,
+      "number": 58,
+      "selected": false,
+      "model_marginal_probability": 0.08725645511653511,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 48,
+      "number": 3,
+      "selected": false,
+      "model_marginal_probability": 0.08603889010259486,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 49,
+      "number": 31,
+      "selected": false,
+      "model_marginal_probability": 0.08545491467259388,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 50,
+      "number": 39,
+      "selected": false,
+      "model_marginal_probability": 0.08396386185912263,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 51,
+      "number": 49,
+      "selected": false,
+      "model_marginal_probability": 0.08319496435408633,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 52,
+      "number": 18,
+      "selected": false,
+      "model_marginal_probability": 0.08267268486730037,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 53,
+      "number": 59,
+      "selected": false,
+      "model_marginal_probability": 0.08193083021030807,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 54,
+      "number": 55,
+      "selected": false,
+      "model_marginal_probability": 0.08105314286249415,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 55,
+      "number": 13,
+      "selected": false,
+      "model_marginal_probability": 0.08065415695085486,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 56,
+      "number": 26,
+      "selected": false,
+      "model_marginal_probability": 0.08046454841115341,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 57,
+      "number": 7,
+      "selected": false,
+      "model_marginal_probability": 0.07643437477326302,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 58,
+      "number": 28,
+      "selected": false,
+      "model_marginal_probability": 0.07433679991544079,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 59,
+      "number": 15,
+      "selected": false,
+      "model_marginal_probability": 0.06351759815281496,
+      "uniform_reference_probability": 0.1
+    },
+    {
+      "rank": 60,
+      "number": 21,
+      "selected": false,
+      "model_marginal_probability": 0.04503651491070171,
+      "uniform_reference_probability": 0.1
+    }
+  ],
+  "fit_log": {
+    "model": "ridge_var_lag3",
+    "train_start_index": 200,
+    "train_end_exclusive": 3079,
+    "train_first_draw_id": 201,
+    "train_last_draw_id": 3079,
+    "forecast_first_draw_id": 3080,
+    "forecast_last_draw_id": 3100,
+    "n_train_draws": 2879,
+    "n_train_rows": 2879,
+    "n_iterations": 0,
+    "converged": true,
+    "elapsed_seconds": 0.05110181899908639,
+    "warnings": ""
+  },
+  "historical_primary_test": {
+    "contests": 620,
+    "exact_five_hits": 2,
+    "six_hits": 0,
+    "interpretation": "Exploratory finding; no established improvement in the real probability of six hits."
+  },
+  "probability_interpretation": "Marginal scores from the model; not independently validated real odds. They are not multiplied into a joint six-number probability.",
+  "calendar_or_lunar_features_used": false,
+  "checks": {
+    "original_data_hash_unchanged": true,
+    "original_engine_hash_unchanged": true,
+    "latest_result_in_history": true,
+    "last_result_numbers_match_official": true,
+    "last_result_date_matches_official": true,
+    "next_contest_is_immediate": true,
+    "latest_three_outcomes_used": true,
+    "no_future_outcome_created": true,
+    "only_ridge_fitted": true,
+    "existing_block_forecasts_reproduced": true,
+    "valid_marginal_probabilities": true,
+    "previous_standalone_ridge_component_reproduced": true,
+    "nine_unique_valid_numbers": true
+  },
+  "historical_block_max_absolute_difference": 0.0,
+  "previous_ridge_component_max_absolute_difference": 9.71445146547012e-17,
+  "data_sha256": "5dea98515fa7d32851b02660432692bda6ca3b739bec3bb9b4841f239379416d",
+  "engine_sha256": "651b4ff104218db9bbdfa87ccb0bc2b3d477ec89a7b555900b19216dc2cfc70d",
+  "source_api_sha256": "4256ac36b805c3a2d0880364cd6d668ccc5251f9645f4568e6f7baeaadbeb9da",
+  "source_api": "https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena",
+  "script_sha256": "2a61e1503c2435576412504b7b2e7c4f07accf63684d1e108c5112efd4d44d7f"
+}

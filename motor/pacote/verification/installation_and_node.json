@@ -1,0 +1,12 @@
+{
+  "editable_package_install": "passed",
+  "isolated_venv": "system_site_packages_for_base_dependencies",
+  "console_script": "payday-engine",
+  "console_script_snapshot_forecast": "passed",
+  "node_example": "passed",
+  "node_example_mode": "replay",
+  "selected_numbers_reproduced": true,
+  "cli_file_matches_stdout": true,
+  "platform": "Linux/Python3.12/CPU",
+  "fresh_dependency_network_install_tested": false
+}

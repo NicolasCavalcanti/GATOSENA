@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "unit_and_contract_tests": 40,
+  "failures": 0,
+  "errors": 0,
+  "command": "python scripts/verify_delivery.py",
+  "coverage": [
+    "Ridge original protocol and golden60marginals",
+    "causalcutoffs and target guards",
+    "history CSV gaps and snapshot mismatches",
+    "frozen forecast goldens9/20 andconsensus7from9",
+    "strict JSON andresponseimmutability",
+    "theoreticalodds andprizemultiplicity",
+    "100000replicates goldenMonteCarlo",
+    "append-only refreshcontract"
+  ]
+}
