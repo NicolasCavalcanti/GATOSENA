@@ -2,9 +2,9 @@
 
 ## Publicar
 
-1. Registre `gatosena.com.br` e aponte o DNS para a hospedagem.
+1. Registre `gatosena.com.br` e aponte para a hospedagem tanto `www.gatosena.com.br`, o endereço oficial do site, quanto `gatosena.com.br`, que redireciona para ele.
 2. Crie um Postgres. Todas as tabelas ficam no esquema `gs`, fora do `public`. Em provedores com API automática, não exponha esse esquema.
-3. Defina as variáveis de [`.env.example`](../.env.example) no painel da hospedagem, com `APP_ENV=production`. No Netlify, elas precisam do escopo Functions.
+3. Defina as variáveis de [`.env.example`](../.env.example) no painel da hospedagem, com `APP_ENV=production`, `SITE_URL=https://www.gatosena.com.br` e `CONTACT_EMAIL=gatosenasite@gmail.com`. No Netlify, elas precisam do escopo Functions.
 4. Rode `npm run migrate`.
 5. Rode `npm run admin:create -- seu@email` com `ADMIN_PASSWORD` no ambiente e cadastre o endereço no aplicativo autenticador.
 6. Publique. `netlify.toml` já traz o build e a rotina de 5 minutos. Em outro servidor Node, use `npm run build` e `npm start` atrás de um proxy com HTTPS e compressão, e chame `POST /api/internal/cron` a cada 5 minutos com `Authorization: Bearer CRON_SECRET`.

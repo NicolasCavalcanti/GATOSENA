@@ -12,9 +12,9 @@
 
 ## Fazer no lançamento
 
-1. Definir `SITE_URL=https://gatosena.com.br` e `APP_ENV=production`.
+1. Definir `SITE_URL=https://www.gatosena.com.br` e `APP_ENV=production`.
 2. Criar a propriedade no Google Search Console e no Bing Webmaster Tools. Os códigos entram em `GOOGLE_SITE_VERIFICATION` e `BING_SITE_VERIFICATION`.
-3. Enviar `https://gatosena.com.br/sitemap.xml`.
+3. Enviar `https://www.gatosena.com.br/sitemap.xml`.
 4. Conferir a prévia de um link real no WhatsApp e no Facebook.
 5. Usar o mesmo nome, imagem e endereço nos perfis sociais.
 

@@ -69,7 +69,7 @@ Data: 29/12/2026. Responsável pela execução: Claude Code. Ambiente: servidor 
 | Motor, configuração e dados | Nico | Sem ele, não há geração |
 | Base da avaliação histórica | Nico | O histórico aparece como indisponível |
 | Registro de gatosena.com.br | Nico | Impede a publicação definitiva |
-| Operador e canal de contato | Nico | Termos, privacidade e contato incompletos |
+| Nome e documento do responsável | Nico | Termos e privacidade incompletos. O e-mail de contato já foi definido |
 | Hospedagem e banco | Nico define acesso e custo | Impede a publicação |
 | Condições de uso da fonte oficial | Dev verifica, Nico valida | Sem fonte, a confirmação é manual |
 | Prestador de apoio e conta de anúncios | Nico | Bloqueiam só a monetização |
