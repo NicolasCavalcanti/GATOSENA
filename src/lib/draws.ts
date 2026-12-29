@@ -3,7 +3,7 @@ import { sha256 } from './crypto';
 import { db, type Queryable } from './db';
 import { env } from './env';
 import { ApiError } from './errors';
-import { audit } from './settings';
+import { audit, flags } from './settings';
 import { caixa } from './source/caixa';
 import { demo } from './source/demo';
 import type { OfficialResult, SourceAdapter, SourceData } from './source/types';
@@ -23,7 +23,10 @@ export const toSnapshot = (d: DrawRow): DrawSnapshot => ({ id: drawId(d), number
 export function maxAge(scheduled: Date | null, now = Date.now()) {
   return scheduled && now >= +scheduled - 120 * MIN && now <= +scheduled + 120 * MIN ? 5 * MIN : 30 * MIN;
 }
-const isFresh = (d: DrawRow, now: number) => now - +d.confirmed_at <= maxAge(d.scheduled_at, now);
+/** Com a chave ligada, a confirmação feita por um administrador vale até o sorteio, sem depender da fonte. */
+const isFresh = (d: DrawRow, now: number, manual: boolean) =>
+  (manual && d.source === 'admin' && !!d.time_confirmed_by) || now - +d.confirmed_at <= maxAge(d.scheduled_at, now);
+const manualLong = async () => (await flags()).manual_confirmation_long;
 const hidden = () => (env.isProduction ? "and source <> 'demo'" : '');
 
 async function upcomingRows(q: Queryable) {
@@ -94,8 +97,8 @@ export async function refreshSource(force = false): Promise<'updated' | 'skipped
 
 /** Concursos futuros com data, horário e confirmação recente. */
 export async function upcomingDraws(): Promise<DrawRow[]> {
-  const d = await db();
-  const pick = async () => (await upcomingRows(d)).filter((r) => r.scheduled_at && isFresh(r, Date.now()));
+  const d = await db(), manual = await manualLong();
+  const pick = async () => (await upcomingRows(d)).filter((r) => r.scheduled_at && isFresh(r, Date.now(), manual));
   let rows = await pick();
   if (!rows.length) { await refreshSource(); rows = await pick(); }
   return rows;
@@ -111,12 +114,13 @@ export async function resolveDraw(id: string): Promise<DrawRow> {
   const m = id.match(/^(\d{1,7})-(\d{4})(\d{2})(\d{2})$/);
   if (!m) throw new ApiError('DRAW_CHANGED', { fields: { drawId: 'Escolha uma data da lista.' } });
   const load = async () => (await (await db()).query<DrawRow>(`select * from gs.draws where number = $1 ${hidden()}`, [Number(m[1])]))[0];
+  const manual = await manualLong();
   let row = await load();
-  if (row && row.status === 'upcoming' && !isFresh(row, Date.now())) { await refreshSource(); row = await load(); }
+  if (row && row.status === 'upcoming' && !isFresh(row, Date.now(), manual)) { await refreshSource(); row = await load(); }
   if (!row) throw new ApiError('DRAW_CHANGED', { fields: { drawId: 'Escolha uma data da lista.' } });
   if (row.status === 'drawn' || (row.scheduled_at && +row.scheduled_at <= Date.now())) throw new ApiError('DRAW_CLOSED', { fields: { drawId: 'Este concurso já foi encerrado.' } });
   if (row.date !== `${m[2]}-${m[3]}-${m[4]}`) throw new ApiError('DRAW_CHANGED', { fields: { drawId: 'A data deste concurso mudou.' } });
-  if (!row.scheduled_at || !isFresh(row, Date.now())) throw new ApiError('SOURCE_UNAVAILABLE');
+  if (!row.scheduled_at || !isFresh(row, Date.now(), manual)) throw new ApiError('SOURCE_UNAVAILABLE');
   return row;
 }
 

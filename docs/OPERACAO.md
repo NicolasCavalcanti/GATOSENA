@@ -6,7 +6,7 @@
 2. Crie um Postgres. Todas as tabelas ficam no esquema `gs`, fora do `public`. Em provedores com API automática, não exponha esse esquema.
 3. Defina as variáveis de [`.env.example`](../.env.example) no painel da hospedagem, com `APP_ENV=production`, `SITE_URL=https://www.gatosena.com.br` e `CONTACT_EMAIL=gatosenasite@gmail.com`. No Netlify, elas precisam do escopo Functions.
 4. Rode `npm run migrate`.
-5. Rode `npm run admin:create -- seu@email` com `ADMIN_PASSWORD` no ambiente e cadastre o endereço no aplicativo autenticador.
+5. Rode `npm run admin:create -- seu@email` com `ADMIN_PASSWORD` no ambiente e cadastre o endereço no aplicativo autenticador. Outra opção é gravar um convite em `gs.admin_invites`: a pessoa cria a própria senha em `/admin/convite?t=...`.
 6. Publique. `netlify.toml` já traz o build e a rotina de 5 minutos. Em outro servidor Node, use `npm run build` e `npm start` atrás de um proxy com HTTPS e compressão, e chame `POST /api/internal/cron` a cada 5 minutos com `Authorization: Bearer CRON_SECRET`.
 7. Em `/admin`, resolva a lista “Pendências para publicar”.
 
@@ -16,7 +16,9 @@ Ambientes que não são de produção ficam bloqueados para buscadores.
 
 A resposta da CAIXA usada aqui traz a data do próximo concurso, mas não o horário do sorteio. O horário mudou mais de uma vez em 2026, então o site não o presume: **um administrador confirma o horário de cada concurso** em `/admin`. Até lá, o concurso não aparece.
 
-**Acesso à fonte ainda não validado.** Em 29/12/2026, `servicebus2.caixa.gov.br` respondeu 403 (bloqueio do próprio serviço) às consultas feitas do ambiente de desenvolvimento, em nuvem nos Estados Unidos. O leitor da resposta só foi testado com um exemplo escrito para os testes. Antes do lançamento, teste a consulta a partir da hospedagem escolhida. Se ela também for recusada, use `SOURCE_MODE=manual` e importe os resultados em `/admin`.
+**A fonte recusa a hospedagem.** Em 29/12/2026, `servicebus2.caixa.gov.br` respondeu 403 às consultas do ambiente de desenvolvimento e também às da Netlify, os dois nos Estados Unidos. O leitor foi testado com uma resposta oficial arquivada no pacote do motor. Enquanto a recusa continuar, depois de cada sorteio importe o resultado e confirme o próximo concurso em `/admin`.
+
+A chave “Confirmação manual vale até o sorteio”, em `/admin`, evita repetir a confirmação a cada 30 minutos. Ela começa desligada, porque muda a regra da seção 15.6 do requisito.
 
 - A data é conferida a cada 30 minutos, ou a cada 5 minutos entre duas horas antes e duas horas depois do sorteio.
 - Se a confirmação vencer e a fonte falhar, novas gerações param. O que já foi emitido continua no ar.

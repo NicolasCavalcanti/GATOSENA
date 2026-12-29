@@ -28,7 +28,7 @@ const when = (v: Date | null) => (v ? `${brDate(spDate(v))} ${spTime(v)}` : 'nun
 const ok = Astro.url.searchParams.get('ok'), erro = Astro.url.searchParams.get('erro');
 const m = Object.fromEntries(metrics.map((x) => [x.event, x.mes ?? 0]));
 const rate = (a: string, b: string) => (m[b] ? `${Math.round((100 * (m[a] ?? 0)) / m[b])}% (${m[a] ?? 0} de ${m[b]})` : 'sem dados');
-const LABEL: Record<string, string> = { simulation_enabled: 'Geração', sharing_enabled: 'Compartilhamento', support_enabled: 'Apoio', ads_enabled: 'Anúncios' };
+const LABEL: Record<string, string> = { simulation_enabled: 'Geração', sharing_enabled: 'Compartilhamento', support_enabled: 'Apoio', ads_enabled: 'Anúncios', manual_confirmation_long: 'Confirmação manual vale até o sorteio' };
 ---
 <Base title="Administração | GatoSena" description="Área restrita." path="/admin" noindex bare>
   <div class="limite pagina adm">

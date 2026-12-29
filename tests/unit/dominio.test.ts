@@ -94,7 +94,7 @@ describe('administração e rotinas', () => {
     await send({ acao: 'alterar_chave', chave: 'simulation_enabled', valor: 'false' }, jar);
     for (const chave of ['support_enabled', 'ads_enabled']) expect((await send({ acao: 'alterar_chave', chave, valor: 'true' }, jar)).res.headers.get('location')).toContain('erro=');
     const v = Object.fromEntries((await d.query('select key, value from gs.settings')).map((r) => [r.key, r.value]));
-    expect(v).toEqual({ simulation_enabled: false, sharing_enabled: true, support_enabled: false, ads_enabled: false });
+    expect(v).toEqual({ manual_confirmation_long: false, simulation_enabled: false, sharing_enabled: true, support_enabled: false, ads_enabled: false });
   });
   test('rotina periódica exige o segredo', async () => {
     vi.stubEnv('CRON_SECRET', 'abc');

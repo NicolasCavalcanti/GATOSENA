@@ -1,12 +1,13 @@
 ---
 import Base from '../../layouts/Base.astro';
-const erro = Astro.url.searchParams.get('erro');
+const erro = Astro.url.searchParams.get('erro'), ok = Astro.url.searchParams.get('ok');
 Astro.response.headers.set('cache-control', 'private, no-store');
 ---
 <Base title="Acesso administrativo | GatoSena" description="Área restrita." path="/admin/entrar" noindex bare>
   <div class="limite pagina" style="max-width:440px">
     <h1>Acesso administrativo</h1>
-    {erro && <p class="falha" role="alert">{erro}</p>}
+    {ok && <p role="status">{ok}</p>}
+    {erro &&<p class="falha" role="alert">{erro}</p>}
     <form method="post" action="/api/admin" class="cartao formulario">
       <input type="hidden" name="acao" value="entrar" />
       <label>E-mail <input name="email" type="email" autocomplete="username" required /></label>

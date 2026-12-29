@@ -5,7 +5,7 @@ import { bootstrapResults, engineTask, recordPredictions, recordRun, recordScore
 import { env } from '../../../lib/env';
 import { importHistory } from '../../../lib/history';
 import { ApiError } from '../../../lib/errors';
-import { errorResponse, json } from '../../../lib/http';
+import { api, errorResponse, json } from '../../../lib/http';
 
 const allowed = (r: Request) => {
   const t = r.headers.get('authorization')?.replace(/^Bearer /, '');
@@ -14,7 +14,7 @@ const allowed = (r: Request) => {
 const deny = () => errorResponse(new ApiError('NOT_FOUND'), 'motor');
 
 /** Canal do processo do motor: entrega a tarefa atual e recebe previsões, acertos e o relato da rodada. */
-export const GET: APIRoute = async ({ request }) => (allowed(request) ? json(await engineTask()) : deny());
+export const GET = api(async ({ request }) => (allowed(request) ? json(await engineTask()) : deny()));
 export const POST: APIRoute = async ({ request }) => {
   if (!allowed(request)) return deny();
   try {
