@@ -1,0 +1,7 @@
+---
+import Base from '../layouts/Base.astro';
+Astro.response.status = 500;
+---
+<Base title="Algo deu errado | GatoSena" description="O GatoSena está com um problema temporário." path="/500" noindex>
+  <div class="limite pagina leitura"><h1>Algo deu errado por aqui</h1><p>Tente de novo em alguns minutos.</p><a class="botao" href="/">Voltar ao simulador</a></div>
+</Base>

@@ -1,0 +1,7 @@
+---
+import Base from '../layouts/Base.astro';
+Astro.response.status = 404;
+---
+<Base title="Página não encontrada | GatoSena" description="A página que você procura não existe. Volte ao simulador da Mega-Sena do GatoSena." path="/404" noindex>
+  <div class="limite pagina leitura"><h1>Página não encontrada</h1><p>O endereço pode estar incompleto ou ter mudado.</p><a class="botao" href="/">Ir para o simulador</a></div>
+</Base>

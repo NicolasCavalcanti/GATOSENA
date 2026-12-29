@@ -1,0 +1,18 @@
+---
+import Page from '../layouts/Page.astro';
+import { CONTENT_UPDATED } from '../lib/seo';
+---
+<Page title="Cookies e preferências | GatoSena" h1="Cookies no GatoSena" name="Cookies" path="/cookies" updated={CONTENT_UPDATED} description="Conheça os cookies usados pelo GatoSena, quais são essenciais, quais dependem do seu consentimento e como mudar sua escolha.">
+  <p>Usamos poucos cookies, e todos são do próprio site. Você pode recusar os opcionais e continuar gerando, copiando e baixando combinações.</p>
+  <button type="button" class="botao" data-consent-open>Abrir preferências</button>
+  <h2>Essenciais</h2>
+  <div class="rolar" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th scope="col">Nome</th><th scope="col">Função</th><th scope="col">Duração</th></tr></thead><tbody>
+    <tr><td>gatosena_session</td><td>Liga suas simulações ao seu navegador, sem identificar você</td><td>30 dias</td></tr>
+    <tr><td>gatosena_consent</td><td>Guarda sua escolha sobre cookies</td><td>180 dias</td></tr>
+    <tr><td>gatosena_links (armazenamento local)</td><td>Guarda a chave que permite remover links criados neste navegador</td><td>Até o link expirar ou você limpar os dados do site</td></tr>
+  </tbody></table></div>
+  <h2>Métricas</h2>
+  <p>Com seu consentimento, contamos quantas vezes cada recurso é usado por dia. Não criamos um cookie extra para isso, não montamos perfil e não enviamos dados a empresas de publicidade.</p>
+  <h2>Publicidade</h2>
+  <p>Não usamos cookies de publicidade. Se isso mudar, esta página será atualizada e a escolha será pedida de novo.</p>
+</Page>

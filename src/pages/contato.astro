@@ -1,0 +1,16 @@
+---
+import Page from '../layouts/Page.astro';
+import { env } from '../lib/env';
+const { email, dpo } = env.operator;
+---
+<Page title="Contato | GatoSena" h1="Fale com o GatoSena" name="Contato" path="/contato" noindex={!email} description="Fale com o GatoSena para tirar dúvidas, avisar sobre um problema, pedir a remoção de um link compartilhado ou exercer seus direitos de privacidade.">
+  {email ? <p>Escreva para <a href={`mailto:${email}`}>{email}</a>.</p> : <p>O canal de atendimento será publicado aqui antes do lançamento oficial.</p>}
+  <h2>Remover um link compartilhado</h2>
+  <p>Quem criou o link pode removê-lo na própria página dele, no mesmo navegador. Se você perdeu esse controle, envie o endereço do link, a data em que ele foi criado e como podemos confirmar que ele é seu. Não removemos links de outras pessoas sem essa verificação.</p>
+  <h2>Avisar sobre um problema</h2>
+  <p>Conte o que você tentou fazer, em qual aparelho e navegador, e o horário aproximado. Se a página mostrou uma mensagem de erro, copie o texto.</p>
+  <h2>Privacidade</h2>
+  <p>Para pedidos sobre dados pessoais, {dpo ? <>escreva para <a href={`mailto:${dpo}`}>{dpo}</a></> : 'use o mesmo canal'} e leia a <a href="/privacidade">política de privacidade</a>.</p>
+  <h2>Apostas e prêmios</h2>
+  <p>Não atendemos dúvidas sobre bilhetes, pagamentos ou prêmios da Mega-Sena. Esses assuntos são tratados pela CAIXA e pelas lotéricas.</p>
+</Page>

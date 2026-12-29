@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro';
+const erro = Astro.url.searchParams.get('erro');
+Astro.response.headers.set('cache-control', 'private, no-store');
+---
+<Base title="Acesso administrativo | GatoSena" description="Área restrita." path="/admin/entrar" noindex bare>
+  <div class="limite pagina" style="max-width:440px">
+    <h1>Acesso administrativo</h1>
+    {erro && <p class="falha" role="alert">{erro}</p>}
+    <form method="post" action="/api/admin" class="cartao formulario">
+      <input type="hidden" name="acao" value="entrar" />
+      <label>E-mail <input name="email" type="email" autocomplete="username" required /></label>
+      <label>Senha <input name="senha" type="password" autocomplete="current-password" required /></label>
+      <label>Código do autenticador <input name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" required /></label>
+      <button class="botao">Entrar</button>
+    </form>
+  </div>
+</Base>
+<style is:global>
+  .formulario { display: grid; gap: 14px; }
+  .formulario label { display: grid; gap: 6px; font-weight: 600; }
+  .formulario input:not([type=hidden]), .formulario textarea, .formulario select { min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--linha); border-radius: 12px; font: 400 1rem var(--corpo); width: 100%; }
+</style>

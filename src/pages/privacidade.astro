@@ -1,0 +1,34 @@
+---
+import Page from '../layouts/Page.astro';
+import { env } from '../lib/env';
+import { CONTENT_UPDATED } from '../lib/seo';
+const { name, document, dpo } = env.operator;
+---
+<Page title="Política de privacidade | GatoSena" h1="Política de privacidade" name="Privacidade" path="/privacidade" updated={CONTENT_UPDATED} description="Veja quais dados o GatoSena trata, para quê, por quanto tempo e como exercer seus direitos. Usar o simulador não exige nome, e-mail ou CPF.">
+  <p>Você usa o GatoSena sem informar nome, e-mail, CPF ou telefone. Esta página explica os poucos dados que tratamos para o site funcionar.</p>
+  <h2>Responsável</h2>
+  {name ? <p>O controlador é {name}{document && `, ${document}`}.</p> : <p>Os dados do controlador serão publicados aqui antes do lançamento oficial.</p>}
+  <h2>O que tratamos e por quanto tempo</h2>
+  <div class="rolar" tabindex="0" role="region" aria-label="Tabela"><table>
+    <thead><tr><th scope="col">Dado</th><th scope="col">Para quê</th><th scope="col">Prazo</th></tr></thead>
+    <tbody>
+      <tr><td>Sessão anônima (cookie essencial)</td><td>Mostrar suas simulações só no seu navegador</td><td>30 dias</td></tr>
+      <tr><td>Simulação e imagem privada</td><td>Permitir copiar, baixar e compartilhar</td><td>24 horas após a emissão</td></tr>
+      <tr><td>Link compartilhado: números, data e concurso</td><td>Exibir a combinação para quem tem o link</td><td>180 dias após a data do concurso, ou até você remover</td></tr>
+      <tr><td>Código derivado do endereço IP, que muda todo dia</td><td>Limitar abusos</td><td>Até 1 dia</td></tr>
+      <tr><td>Registros técnicos do servidor</td><td>Segurança e correção de falhas</td><td>30 dias, salvo prazo legal maior quando aplicável</td></tr>
+      <tr><td>Contagens diárias de uso, se você aceitar</td><td>Entender quais recursos são usados</td><td>Até 13 meses, sem identificar pessoas</td></tr>
+    </tbody>
+  </table></div>
+  <p>Guardamos também o registro interno de cada combinação gerada, sem ligação com você, para poder conferir os resultados publicados.</p>
+  <h2>Bases legais</h2>
+  <p>A sessão, a simulação e o link existem para prestar o serviço que você pediu. Os limites de uso e os registros técnicos atendem ao legítimo interesse de manter o site seguro e a obrigações legais. As métricas dependem do seu consentimento, que pode ser retirado em “Preferências de cookies”, no rodapé.</p>
+  <h2>Com quem compartilhamos</h2>
+  <p>Provedores de hospedagem e banco de dados tratam os dados em nosso nome, inclusive em servidores fora do Brasil quando for o caso. Não vendemos dados e não usamos cookies de publicidade. Ao abrir o WhatsApp ou outro aplicativo para compartilhar, vale a política desse aplicativo.</p>
+  <h2>Links que você compartilha</h2>
+  <p>O link não é privado: qualquer pessoa com o endereço vê a combinação. Pedimos aos buscadores que não o indexem, mas isso não impede o acesso. Aplicativos de mensagem podem guardar uma cópia da prévia.</p>
+  <h2>Seus direitos</h2>
+  <p>Você pode pedir confirmação do tratamento, acesso, correção, eliminação, informação sobre compartilhamento e revisão do consentimento, como prevê a Lei Geral de Proteção de Dados. {dpo ? <>Escreva para <a href={`mailto:${dpo}`}>{dpo}</a>.</> : <>Use a <a href="/contato">página de contato</a>.</>} Como não identificamos os visitantes, podemos precisar de informações extras para localizar um registro. Você também pode procurar a ANPD.</p>
+  <h2>Mudanças</h2>
+  <p>Se o site passar a tratar outros dados, atualizaremos esta página antes. Veja também a <a href="/cookies">página de cookies</a>.</p>
+</Page>

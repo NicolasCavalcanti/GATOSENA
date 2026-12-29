@@ -1,0 +1,133 @@
+---
+import Base from '../layouts/Base.astro';
+import { peekNextDraw, drawId } from '../lib/draws';
+import { flags } from '../lib/settings';
+import { supportProvider } from '../lib/support';
+import { COUNTS } from '../lib/numbers';
+import { brDate, spTime, TZ } from '../lib/time';
+import { FAQ, faqPage, HOME_DESCRIPTION, HOME_TITLE, ODDS, organization, TOTAL, webApp, website } from '../lib/seo';
+
+const [next, flag] = await Promise.all([peekNextDraw().catch(() => null), flags().catch(() => null)]);
+const nf = new Intl.NumberFormat('pt-BR');
+const weekday = next && new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: TZ }).format(next.scheduled_at!);
+Astro.response.headers.set('cache-control', 'public, max-age=0, must-revalidate');
+Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=60, stale-while-revalidate=300');
+---
+<Base title={HOME_TITLE} description={HOME_DESCRIPTION} path="/" jsonLd={[organization(), website(), webApp(), faqPage(FAQ)]}>
+  <div class="limite">
+    <div class="heroi" id="simulador">
+      <div class="intro">
+        <h1>Simule seu próximo jogo da Mega-Sena</h1>
+        <p>Escolha a data e a quantidade de dezenas.</p>
+      </div>
+      <form class="cartao" id="form" novalidate aria-label="Simulador da Mega-Sena">
+        <div class="campo">
+          <label for="data">Data do sorteio</label>
+          <select id="data" name="data" disabled aria-describedby="data-ajuda">
+            {next ? <option value={drawId(next)}>{brDate(next.date)}</option> : <option value="">Carregando datas…</option>}
+          </select>
+          <span class="ajuda" id="data-ajuda" aria-live="polite">{next ? `Concurso ${next.number}` : ''}</span>
+        </div>
+        <div class="campo">
+          <label for="quantidade">Quantidade de dezenas</label>
+          <select id="quantidade" name="quantidade" disabled aria-describedby="quantidade-ajuda">
+            {COUNTS.map((n) => <option value={n} selected={n === 6}>{n} dezenas</option>)}
+          </select>
+          <span class="erro" id="quantidade-ajuda" aria-live="polite" hidden></span>
+        </div>
+        <button class="botao gerar" id="gerar" type="submit" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="5" cy="10.5" rx="2.2" ry="3"/><ellipse cx="9.4" cy="5.6" rx="2.2" ry="3.1"/><ellipse cx="14.6" cy="5.6" rx="2.2" ry="3.1"/><ellipse cx="19" cy="10.5" rx="2.2" ry="3"/><path d="M12 11c3.4 0 6.3 4 6.3 7 0 2.200-1.700 3.200-3.300 2.800-1.100-.3-2-.6-3-.6s-1.900.3-3 .6c-1.600.4-3.300-.6-3.300-2.800 0-3 2.900-7 6.300-7z"/></svg>
+          <span id="gerar-texto">Gerar minha combinação</span>
+        </button>
+        <p class="aviso">Simulação gratuita, sem garantia de acerto.</p>
+        <div class="falha" id="falha" role="alert" hidden><p></p><button type="button" class="botao texto" id="tentar">Tentar novamente</button></div>
+        <noscript><p class="falha">Para gerar uma combinação, ative o JavaScript do navegador.</p></noscript>
+      </form>
+      <img class="gato" src="/brand/mascote-480.webp" width="480" height="641" alt="Gato verde e dourado do GatoSena, com uma pata levantada e um trevo no colar" loading="lazy" decoding="async" />
+    </div>
+
+    <section class="resultado escuro" id="resultado" aria-labelledby="resultado-titulo" hidden>
+      <div class="cabeca">
+        <img src="/brand/mascote-240.webp" width="240" height="321" alt="" loading="lazy" />
+        <div><h2 id="resultado-titulo" tabindex="-1">Sua combinação está pronta.</h2><p id="resultado-contexto"></p></div>
+      </div>
+      <ol class="dezenas" id="dezenas" aria-label="Dezenas da combinação"></ol>
+      <div class="acoes">
+        <button type="button" class="botao" id="copiar">Copiar números</button>
+        <button type="button" class="botao leve" id="abrir-opcoes" aria-expanded="false" aria-controls="opcoes" hidden={flag ? !flag.sharing_enabled : undefined}>Compartilhar combinação</button>
+      </div>
+      <div class="painel" id="opcoes" hidden>
+        <h3>Vai mandar a sua para alguém?</h3>
+        <p id="aviso-link">O link mostra seus números, a data e o concurso. Quem tiver o link poderá vê-los.</p>
+        <div class="acoes">
+          <button type="button" class="botao" id="zap" aria-describedby="aviso-link">Enviar pelo WhatsApp</button>
+          <button type="button" class="botao" id="nativo" aria-describedby="aviso-link" hidden>Compartilhar pelo dispositivo</button>
+          <button type="button" class="botao leve" id="copiar-link" aria-describedby="aviso-link">Copiar link</button>
+        </div>
+        <div id="link-area" hidden>
+          <label for="link">Link da sua combinação</label>
+          <input id="link" readonly />
+          <button type="button" class="botao texto" id="remover">Remover link compartilhado</button>
+          <p>O controle para remover fica só neste navegador. Limpar os dados do site apaga esse controle, e a remoção não alcança imagens que outras pessoas já baixaram.</p>
+        </div>
+        <h3>Prefere uma imagem?</h3>
+        <p>Baixar a imagem não cria um link público.</p>
+        <div class="acoes">
+          <button type="button" class="botao leve" data-card="story">Baixar card para Stories</button>
+          <button type="button" class="botao leve" data-card="portrait">Baixar imagem</button>
+        </div>
+        <div id="card-pronto" hidden><p>Card pronto.</p><button type="button" class="botao" id="compartilhar-card">Compartilhar card</button></div>
+      </div>
+      <p class="estado" id="estado" role="status"></p>
+      <p class="nota">Combinação gerada por simulação. Não há garantia de acerto.</p>
+    </section>
+    <section class="historico cartao" id="historico" aria-labelledby="historico-titulo" hidden>
+      <h2 id="historico-titulo">Resultados históricos do estudo</h2>
+      <div id="historico-corpo"></div>
+    </section>
+    {flag?.support_enabled && supportProvider && (
+      <section class="secao"><h2>Apoiar o GatoSena</h2><p class="leitura">Gostou do GatoSena? Você pode contribuir para manter o projeto. O apoio é opcional.</p><a class="botao leve" href="/apoio">Apoiar o GatoSena</a></section>
+    )}
+
+    <section class="secao" aria-labelledby="como">
+      <h2 id="como">Como gerar números para a Mega-Sena</h2>
+      <ol class="passos">
+        <li><div><h3>Confirme a data do sorteio</h3><p>O campo mostra só concursos futuros já confirmados. O próximo vem preenchido.</p></div></li>
+        <li><div><h3>Escolha de 6 a 20 dezenas</h3><p>Seis é a menor quantidade aceita na Mega-Sena, e vinte é a maior.</p></div></li>
+        <li><div><h3>Copie ou compartilhe</h3><p>Leve os números com você, baixe uma imagem ou mande um link para alguém.</p></div></li>
+      </ol>
+    </section>
+
+    {next && (
+      <section class="secao" aria-labelledby="proximo">
+        <h2 id="proximo">Próximo concurso da Mega-Sena</h2>
+        <p class="leitura">O próximo sorteio confirmado é o <strong>concurso {next.number}</strong>, {weekday}, <time datetime={next.scheduled_at!.toISOString()}>{brDate(next.date)} às {spTime(next.scheduled_at!)}</time>, no horário de Brasília. Você pode simular até o início do sorteio. Esse limite vale só para a simulação: o prazo para apostar é definido pela CAIXA e termina antes.</p>
+      </section>
+    )}
+
+    <section class="secao" aria-labelledby="chances">
+      <div class="duas">
+        <div class="leitura">
+          <h2 id="chances">Quantas combinações cabem em 6 a 20 dezenas</h2>
+          <p>A Mega-Sena sorteia 6 números entre 60. Existem {nf.format(TOTAL)} combinações possíveis de seis dezenas, e todas têm a mesma chance de sair.</p>
+          <p>Quando você escolhe mais de seis dezenas, elas formam vários grupos de seis ao mesmo tempo. Com 7 dezenas são 7 grupos. Com 10 dezenas são 210. A tabela mostra essa conta para cada quantidade.</p>
+          <p>Mais dezenas também deixam a aposta mais cara na lotérica, na mesma proporção. A tabela explica a matemática e não recomenda uma quantidade.</p>
+          <p>Nenhum gerador de números muda a probabilidade do sorteio, e isso vale para o GatoSena. Ele ajuda você a montar uma combinação para o próximo concurso.</p>
+        </div>
+        <div>
+          <table>
+            <caption>Grupos de seis dezenas e probabilidade de acertar a sena</caption>
+            <thead><tr><th scope="col">Dezenas</th><th scope="col">Grupos de seis</th><th scope="col">Probabilidade</th></tr></thead>
+            <tbody>{ODDS.map((o) => <tr><td>{o.n}</td><td>{nf.format(o.games)}</td><td>1 em {nf.format(o.oneIn)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao faq" aria-labelledby="faq">
+      <h2 id="faq">Perguntas frequentes</h2>
+      <div class="leitura">{FAQ.map((f, i) => <details open={i === 0}><summary><h3>{f.q}</h3></summary><p>{f.a}</p></details>)}</div>
+    </section>
+  </div>
+  <script>import '../scripts/simulator';</script>
+</Base>

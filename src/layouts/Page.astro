@@ -1,0 +1,18 @@
+---
+import Base from './Base.astro';
+import { breadcrumb, organization, website } from '../lib/seo';
+interface Props { title: string; h1: string; name: string; description: string; path: string; noindex?: boolean; updated?: string }
+const { title, h1, name, description, path, noindex, updated } = Astro.props;
+Astro.response.headers.set('cache-control', 'public, max-age=0, must-revalidate');
+Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=3600');
+---
+<Base title={title} description={description} path={path} noindex={noindex} jsonLd={noindex ? [] : [organization(), website(), breadcrumb(name, path)]}>
+  <article class="limite pagina">
+    <nav class="migalhas" aria-label="Você está em"><a href="/">GatoSena</a>&nbsp;/ {name}</nav>
+    <div class="leitura">
+      <h1>{h1}</h1>
+      {updated && <p>Atualizado em {updated.split('-').reverse().join('/')}.</p>}
+      <slot />
+    </div>
+  </article>
+</Base>

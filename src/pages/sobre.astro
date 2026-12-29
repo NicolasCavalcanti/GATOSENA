@@ -1,0 +1,18 @@
+---
+import Page from '../layouts/Page.astro';
+import { env } from '../lib/env';
+const { name, document } = env.operator;
+---
+<Page title="Sobre o GatoSena, simulador da Mega-Sena" h1="Sobre o GatoSena" name="Sobre" path="/sobre" description="Conheça o GatoSena, um simulador gratuito e independente que gera uma combinação de 6 a 20 dezenas para o próximo concurso da Mega-Sena.">
+  <p>O GatoSena é um site gratuito que gera uma combinação de números para o próximo concurso da Mega-Sena. Você escolhe a data do sorteio e quantas dezenas quer, de 6 a 20, e recebe os números prontos para copiar, baixar ou mandar para alguém.</p>
+  <h2>O que fazemos</h2>
+  <p>A cada pedido, o site confere se o concurso está aberto, gera a combinação no servidor e guarda o resultado. Por isso, quem repete a mesma data e quantidade vê os mesmos números, e um link compartilhado continua mostrando exatamente o que foi gerado.</p>
+  <h2>O que não fazemos</h2>
+  <ul><li>Não recebemos apostas nem registramos bilhetes.</li><li>Não organizamos bolões nem pagamos prêmios.</li><li>Não prometemos acertos. Toda combinação de seis dezenas tem a mesma chance de ser sorteada.</li><li>Não temos vínculo com a CAIXA, que administra a Mega-Sena.</li></ul>
+  <h2>Por que um gato</h2>
+  <p>O gato verde e dourado com um trevo no colar é a nossa brincadeira com os símbolos de sorte. Ele dá as boas-vindas, mas não adivinha o futuro. Vai que é o seu dia.</p>
+  <h2>Para quem é</h2>
+  <p>O conteúdo é destinado a maiores de 18 anos. Jogue com responsabilidade e dentro do seu orçamento.</p>
+  <h2>Quem responde pelo site</h2>
+  {name ? <p>O GatoSena é operado por {name}{document && `, ${document}`}. Fale com a gente pela <a href="/contato">página de contato</a>.</p> : <p>Os dados do responsável serão publicados aqui antes do lançamento oficial.</p>}
+</Page>

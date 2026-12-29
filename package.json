@@ -1,0 +1,48 @@
+{
+  "name": "gatosena",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "start": "node ./dist/server/entry.mjs",
+    "check": "astro check",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "migrate": "node scripts/migrate.mjs",
+    "admin:create": "node scripts/admin-create.mjs",
+    "brand:build": "node scripts/brand-build.mjs"
+  },
+  "dependencies": {
+    "@astrojs/netlify": "^8.3.1",
+    "@astrojs/node": "^11.2.3",
+    "@resvg/resvg-js": "^2.6.2",
+    "astro": "^7.5.4",
+    "isbot": "^5.2.10",
+    "jose": "^6.3.1",
+    "opentype.js": "^2.0.2",
+    "otpauth": "^9.6.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "^0.6.4",
+    "@fontsource/inter": "^6.0.1",
+    "@fontsource/sora": "^6.0.1",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "ajv": "^8.21.0",
+    "ajv-formats": "^3.0.1",
+    "sharp": "^0.35.6",
+    "svgo": "^4.1.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}

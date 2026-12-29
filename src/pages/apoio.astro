@@ -1,0 +1,11 @@
+---
+import Page from '../layouts/Page.astro';
+import { flags } from '../lib/settings';
+import { supportProvider } from '../lib/support';
+const open = supportProvider && (await flags().catch(() => null))?.support_enabled;
+---
+<Page title="Apoiar o GatoSena" h1="Apoiar o GatoSena" name="Apoio" path="/apoio" noindex description="O apoio ao GatoSena é voluntário e não muda os números, o histórico ou o acesso ao simulador.">
+  <p>O apoio é voluntário. Ele não altera os números, não dá prioridade e não aumenta a chance de acerto.</p>
+  {!open && <p>No momento não estamos recebendo contribuições. O simulador continua gratuito.</p>}
+  <a class="botao" href="/">Voltar ao simulador</a>
+</Page>

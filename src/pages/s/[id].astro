@@ -1,0 +1,65 @@
+---
+import Base from '../../layouts/Base.astro';
+import { ApiError } from '../../lib/errors';
+import { env } from '../../lib/env';
+import { pad } from '../../lib/numbers';
+import { loadShare, shareView } from '../../lib/shares';
+import { brDate } from '../../lib/time';
+
+const id = Astro.params.id!;
+let view: Awaited<ReturnType<typeof shareView>> | null = null, status = 200, invalid = false;
+try { view = await shareView(await loadShare(id)); } catch (e) {
+  status = e instanceof ApiError ? e.status : 503;
+  invalid = e instanceof ApiError && e.opts.fields?.motivo === 'invalidado';
+}
+Astro.response.status = status;
+Astro.response.headers.set('cache-control', 'no-cache, must-revalidate');
+const title = view ? 'Minha combinação para a Mega-Sena | GatoSena' : status === 503 ? 'Página indisponível no momento | GatoSena' : 'Combinação indisponível | GatoSena';
+const description = view ? 'Uma combinação gerada por simulação. Veja os números e simule a sua.' : 'Este link não está mais disponível. Simule a sua combinação no GatoSena.';
+const n = view?.numberCount ?? 6;
+---
+<Base title={title} description={description} path={`/s/${view ? id : ''}`} noindex
+  ogImage={view ? `${env.siteUrl}/api/v1/shares/${id}/card?format=preview` : undefined}
+  ogAlt={view ? `Combinação de ${n} dezenas para o concurso ${view.draw.number}: ${view.numbers.map(pad).join(', ')}. Simulação.` : undefined}>
+  <div class="limite pagina">
+    {view ? (
+      <section class="resultado escuro" data-share={id}>
+        <div class="cabeca">
+          <img src="/brand/mascote-240.webp" width="240" height="321" alt="" />
+          <div><h1>Essa é a combinação que compartilharam com você.</h1><p>Concurso {view.draw.number}, {brDate(view.draw.date)}, {n} dezenas</p></div>
+        </div>
+        {view.state === 'draw_closed' && <p class="painel">Este concurso já foi encerrado. Os números abaixo continuam como foram gerados.</p>}
+        <ol class="dezenas" aria-label="Dezenas da combinação" style={`--col:${n <= 6 ? 3 : n <= 8 ? 4 : 5};--largo:${n <= 9 ? n : n <= 12 ? 6 : n <= 16 ? 8 : 10}`}>{view.numbers.map((x) => <li>{pad(x)}</li>)}</ol>
+        <div class="acoes"><a class="botao" href="/?de=link#simulador">Simular a minha</a></div>
+        <p class="nota">{view.notice}</p>
+        <div class="painel" data-manage hidden>
+          <p>Você criou este link neste navegador. Remover o link não apaga imagens que outras pessoas já baixaram nem cópias guardadas por outros aplicativos.</p>
+          <button type="button" class="botao leve" data-remove>Remover link compartilhado</button>
+          <p class="estado" role="status"></p>
+        </div>
+      </section>
+    ) : (
+      <div class="leitura">
+        <h1>{status === 503 ? 'Não conseguimos abrir este link agora' : 'Este link não está mais disponível'}</h1>
+        <p>{status === 503 ? 'Tente de novo em alguns minutos.' : invalid ? 'Encontramos um problema nesta combinação e ela foi invalidada. Não a trocamos por outra.' : 'Ele pode ter expirado, sido removido por quem criou ou estar incompleto.'}</p>
+        <a class="botao" href="/#simulador">Simular a minha</a>
+      </div>
+    )}
+  </div>
+  <script>
+    import { measure } from '../../scripts/consent';
+    import { removeLink, savedLinks } from '../../scripts/links';
+    const root = document.querySelector<HTMLElement>('[data-share]');
+    if (root) {
+      const id = root.dataset.share!, box = root.querySelector<HTMLElement>('[data-manage]')!, out = box.querySelector('.estado')!;
+      const mine = savedLinks().some((l) => l.publicId === id);
+      box.hidden = !mine;
+      box.querySelector('[data-remove]')!.addEventListener('click', async () => {
+        if (await removeLink(id)) location.reload(); else out.textContent = 'Não foi possível remover agora. Tente novamente.';
+      });
+      let sent = mine; // quem criou o link não conta como visita recebida
+      const landing = () => { if (!sent && document.visibilityState === 'visible' && document.cookie.includes('gatosena_consent=metricas')) { sent = true; measure('referral_landing'); } };
+      landing(); document.addEventListener('consent', landing);
+    }
+  </script>
+</Base>

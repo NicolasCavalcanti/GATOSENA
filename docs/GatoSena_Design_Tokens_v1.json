@@ -1,0 +1,89 @@
+{
+  "version": "1.0.0",
+  "brand": {
+    "name": "GatoSena",
+    "descriptor": "Simulador da Mega-Sena",
+    "tagline": "Vai que é o seu dia.",
+    "mascot": "Gato verde-esmeralda e dourado com trevo complementar"
+  },
+  "colors": {
+    "brandPrimary": "#0B5D3B",
+    "brandLeaf": "#169B62",
+    "brandGold": "#D7A83D",
+    "surface": "#FFF8E5",
+    "textPrimary": "#123528",
+    "white": "#FFFFFF"
+  },
+  "typography": {
+    "heading": {
+      "family": "Sora",
+      "weights": [
+        600,
+        700
+      ]
+    },
+    "body": {
+      "family": "Inter",
+      "weights": [
+        400,
+        500,
+        600
+      ]
+    },
+    "numbers": {
+      "family": "Inter",
+      "weight": 700,
+      "variantNumeric": "tabular-nums"
+    },
+    "fallback": "system-ui, sans-serif",
+    "bodyMinPx": 16
+  },
+  "spacingPx": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32,
+    48,
+    64
+  ],
+  "radiusPx": {
+    "field": 12,
+    "button": 16,
+    "card": 24,
+    "numberPill": 999
+  },
+  "controlHeightMinPx": 48,
+  "touchTargetMinPx": 44,
+  "motion": {
+    "durationMs": [
+      150,
+      250
+    ],
+    "respectReducedMotion": true
+  },
+  "cardFormats": {
+    "story": {
+      "width": 1080,
+      "height": 1920
+    },
+    "portrait": {
+      "width": 1080,
+      "height": 1350
+    },
+    "preview": {
+      "width": 1200,
+      "height": 630
+    }
+  },
+  "copy": {
+    "primaryCta": "Gerar minha combinação",
+    "resultDisclaimer": "Simulação. Não registra aposta nem garante acerto.",
+    "supportCta": "Apoiar o GatoSena"
+  },
+  "notes": [
+    "Valores de design do projeto; verificar contraste nos componentes reais.",
+    "A imagem de referência não substitui assets vetoriais finais."
+  ]
+}

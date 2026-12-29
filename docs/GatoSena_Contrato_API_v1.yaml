@@ -1,0 +1,451 @@
+openapi: 3.1.0
+info:
+  title: GatoSena — Contrato público da API
+  version: 1.0.0
+  description: |
+    Especificação de implementação; não representa um serviço já disponível.
+    API de simulação da Mega-Sena. O formulário possui somente data e quantidade;
+    drawId é derivado da data. Motor, snapshot interno, semente, parâmetros e versões
+    técnicas nunca aparecem nas respostas públicas. Não existem rotas de apostas,
+    pagamentos ou administração neste contrato.
+
+    Resultado imutável: a mesma configuração interna de concurso, quantidade,
+    motor e dados produz os mesmos números. Execuções e sessões permanecem
+    isoladas mesmo quando reutilizam o conteúdo numérico do cache.
+
+    A sessão anônima essencial dura 30 dias. Resultados e cards privados duram
+    24 horas após a emissão. Compartilhamentos duram 180 dias após a data do
+    concurso preservada na criação, calculados em America/Sao_Paulo.
+    Toda resposta explicita expiresAt quando aplicável.
+
+    Trabalho de geração: limite de 30 segundos; acompanhamento a cada 2 segundos,
+    indicado por Retry-After. Após o limite, a execução passa a failed.
+    Copiar, obter imagem, acompanhar e compartilhar não executam novamente o motor.
+
+    POST exige JSON, cookie de sessão e Origin da lista permitida. DELETE exige
+    somente a credencial de gestão e Origin permitido. Não seguir redirecionamentos
+    nessas mutações. Tokens são produzidos e tratados por bibliotecas estabelecidas;
+    nenhuma credencial aparece em URL, logs, telemetria ou metadados públicos.
+
+    A página HTML pública é /s/{publicId}, fora da base desta API, com noindex e
+    Open Graph no HTML inicial. Sua imagem usa o endpoint público de card.
+    A página aplica os mesmos estados, expiração e revogação da API JSON.
+servers:
+  - url: /api/v1
+tags:
+  - {name: Concursos}
+  - {name: Simulações privadas}
+  - {name: Compartilhamentos}
+paths:
+  /draws/upcoming:
+    get:
+      tags: [Concursos]
+      operationId: listUpcomingDraws
+      summary: Listar somente concursos futuros confirmados
+      description: Inicializa a sessão anônima quando ausente; nunca inventa calendário.
+      security: []
+      responses:
+        '200':
+          description: Calendário confirmado e quantidades validadas por concurso.
+          headers:
+            Set-Cookie:
+              description: gatosena_session; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000. Emitido quando necessário.
+              schema: {type: string}
+            Cache-Control: {$ref: '#/components/headers/PrivateNoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UpcomingDraws'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /simulations:
+    post:
+      tags: [Simulações privadas]
+      operationId: createSimulation
+      summary: Gerar uma combinação e preservar sua execução privada
+      description: |
+        Revalida o concurso. Mesma chave de idempotência e sessão, com mesmo corpo,
+        retoma a execução original por 24 horas; corpo diferente retorna 409.
+        Replay pronto retorna 200; replay pendente retorna 202. Execução que falhou
+        permanece consultável; o replay de sua criação retorna erro 503 sem refazer
+        o trabalho. Uma tentativa intencional posterior utiliza nova chave.
+      security: [{AnonymousSession: []}]
+      parameters:
+        - {$ref: '#/components/parameters/Origin'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [drawId, numberCount]
+              properties:
+                drawId: {$ref: '#/components/schemas/Identifier'}
+                numberCount: {$ref: '#/components/schemas/NumberCount'}
+      responses:
+        '201':
+          description: Nova execução pronta.
+          headers: {Cache-Control: {$ref: '#/components/headers/PrivateNoStore'}}
+          content: {application/json: {schema: {$ref: '#/components/schemas/ReadySimulation'}}}
+        '200':
+          description: Replay da execução pronta.
+          headers: {Cache-Control: {$ref: '#/components/headers/PrivateNoStore'}}
+          content: {application/json: {schema: {$ref: '#/components/schemas/ReadySimulation'}}}
+        '202':
+          description: Execução aceita e ainda em processamento.
+          headers:
+            Retry-After: {$ref: '#/components/headers/PollAfter'}
+            Cache-Control: {$ref: '#/components/headers/PrivateNoStore'}
+          content: {application/json: {schema: {$ref: '#/components/schemas/PendingSimulation'}}}
+        '400': {$ref: '#/components/responses/InvalidRequest'}
+        '403': {$ref: '#/components/responses/ForbiddenOrigin'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '415': {$ref: '#/components/responses/UnsupportedMedia'}
+        '422': {$ref: '#/components/responses/InvalidInput'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /simulations/{simulationId}:
+    get:
+      tags: [Simulações privadas]
+      operationId: getSimulation
+      summary: Acompanhar somente a execução da mesma sessão
+      security: [{AnonymousSession: []}]
+      parameters: [{$ref: '#/components/parameters/SimulationId'}]
+      responses:
+        '200':
+          description: Estado atual; Retry-After é enviado somente enquanto pending.
+          headers:
+            Retry-After: {$ref: '#/components/headers/PollAfter'}
+            Cache-Control: {$ref: '#/components/headers/PrivateNoStore'}
+          content: {application/json: {schema: {$ref: '#/components/schemas/Simulation'}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '410': {$ref: '#/components/responses/Gone'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /simulations/{simulationId}/card:
+    get:
+      tags: [Simulações privadas]
+      operationId: getPrivateCard
+      summary: Baixar PNG privado sem publicar um link
+      security: [{AnonymousSession: []}]
+      parameters:
+        - {$ref: '#/components/parameters/SimulationId'}
+        - {name: format, in: query, required: true, schema: {type: string, enum: [story, portrait]}}
+      responses:
+        '200':
+          description: PNG fiel ao snapshot; story 1080×1920 ou portrait 1080×1350.
+          headers: {Cache-Control: {$ref: '#/components/headers/PrivateNoStore'}}
+          content: {image/png: {schema: {type: string, format: binary}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '410': {$ref: '#/components/responses/Gone'}
+        '422': {$ref: '#/components/responses/InvalidInput'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /shares:
+    post:
+      tags: [Compartilhamentos]
+      operationId: createShare
+      summary: Publicar o resultado pronto pertencente à sessão
+      description: |
+        Cria registro próprio por sessão e execução, nunca por cache global de números.
+        Repetir a mesma chave e corpo na mesma sessão recupera a resposta por 24 horas.
+        O hash da credencial permanece pelo prazo do link; a resposta de idempotência
+        contendo a credencial pode ser guardada cifrada por serviço ou biblioteca
+        estabelecidos por até 24 horas, sendo eliminada depois. Nenhum GET a revela.
+        Após a janela, o registro existente pode ser retornado sem managementToken.
+      security: [{AnonymousSession: []}]
+      parameters:
+        - {$ref: '#/components/parameters/Origin'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [simulationId]
+              properties: {simulationId: {$ref: '#/components/schemas/Identifier'}}
+      responses:
+        '201':
+          description: Link criado; devolver a credencial de gestão apenas nesta resposta protegida.
+          headers: {Cache-Control: {$ref: '#/components/headers/PrivateNoStore'}}
+          content: {application/json: {schema: {$ref: '#/components/schemas/CreatedShare'}}}
+        '200':
+          description: Registro existente; managementToken só no replay autorizado de até 24 horas.
+          headers: {Cache-Control: {$ref: '#/components/headers/PrivateNoStore'}}
+          content: {application/json: {schema: {$ref: '#/components/schemas/ShareCreationReplay'}}}
+        '400': {$ref: '#/components/responses/InvalidRequest'}
+        '403': {$ref: '#/components/responses/ForbiddenOrigin'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '410': {$ref: '#/components/responses/Gone'}
+        '415': {$ref: '#/components/responses/UnsupportedMedia'}
+        '422': {$ref: '#/components/responses/InvalidInput'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /shares/{publicId}:
+    get:
+      tags: [Compartilhamentos]
+      operationId: getPublicShare
+      summary: Ler exclusivamente o conteúdo público preservado
+      security: []
+      parameters: [{$ref: '#/components/parameters/PublicId'}]
+      responses:
+        '200':
+          description: Snapshot público; sem histórico ou credencial de gestão.
+          headers: {Cache-Control: {$ref: '#/components/headers/PublicRevalidate'}}
+          content: {application/json: {schema: {$ref: '#/components/schemas/PublicShare'}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '410': {$ref: '#/components/responses/Gone'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+    delete:
+      tags: [Compartilhamentos]
+      operationId: revokeShare
+      summary: Revogar o link usando sua credencial de gestão
+      description: |
+        Não exige cookie. Token válido confere apenas gestão deste compartilhamento.
+        Antes de confirmar a revogação, invalidar página, JSON e cards e purgar
+        caches controlados pelo serviço.
+        Não recriar o link ao receber nova leitura. Cópias externas já baixadas
+        ou armazenadas por redes sociais não podem ter sua remoção garantida.
+      security: [{ManagementBearer: []}]
+      parameters:
+        - {$ref: '#/components/parameters/PublicId'}
+        - {$ref: '#/components/parameters/Origin'}
+      responses:
+        '204': {description: 'Compartilhamento revogado, sem corpo de resposta.'}
+        '401': {$ref: '#/components/responses/InvalidManagementToken'}
+        '403': {$ref: '#/components/responses/ForbiddenOrigin'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '410': {$ref: '#/components/responses/Gone'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /shares/{publicId}/card:
+    get:
+      tags: [Compartilhamentos]
+      operationId: getPublicCard
+      summary: Obter PNG do compartilhamento ainda disponível
+      description: Revalidar revogação e expiração antes de servir qualquer imagem em cache.
+      security: []
+      parameters:
+        - {$ref: '#/components/parameters/PublicId'}
+        - {name: format, in: query, required: true, schema: {type: string, enum: [preview, story, portrait]}}
+      responses:
+        '200':
+          description: PNG fiel ao snapshot; preview 1200×630, story 1080×1920, portrait 1080×1350.
+          headers: {Cache-Control: {$ref: '#/components/headers/PublicRevalidate'}}
+          content: {image/png: {schema: {type: string, format: binary}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '410': {$ref: '#/components/responses/Gone'}
+        '422': {$ref: '#/components/responses/InvalidInput'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+components:
+  securitySchemes:
+    AnonymousSession: {type: apiKey, in: cookie, name: gatosena_session, description: 'Sessão anônima essencial, HttpOnly e Secure; não é autenticação pessoal.'}
+    ManagementBearer: {type: http, scheme: bearer, bearerFormat: OpaqueToken, description: 'Credencial secreta exclusiva deste link, com hash persistido no servidor.'}
+  parameters:
+    Origin: {name: Origin, in: header, required: true, description: Origem enviada pelo navegador e validada contra lista permitida; não configurar manualmente no JavaScript., schema: {type: string, format: uri}}
+    IdempotencyKey: {name: Idempotency-Key, in: header, required: true, description: Chave por intenção de criação; repetir somente com mesmo corpo e sessão., schema: {type: string, minLength: 1, maxLength: 255}}
+    SimulationId: {name: simulationId, in: path, required: true, schema: {$ref: '#/components/schemas/Identifier'}}
+    PublicId: {name: publicId, in: path, required: true, schema: {$ref: '#/components/schemas/Identifier'}}
+  headers:
+    PrivateNoStore: {description: Proíbe armazenamento compartilhado e persistência HTTP da resposta privada., schema: {type: string, const: 'private, no-store'}}
+    PublicRevalidate: {description: Revalidar o estado no serviço; a renderização pode usar cache interno., schema: {type: string, const: 'no-cache, must-revalidate'}}
+    PollAfter: {description: Intervalo mínimo em segundos para a próxima consulta de acompanhamento., schema: {type: string, const: '2'}}
+    RateRetry: {description: Segundos mínimos antes de nova tentativa., schema: {type: string, pattern: '^[0-9]+$'}}
+  schemas:
+    Identifier: {type: string, minLength: 1, maxLength: 255}
+    NumberCount: {type: integer, minimum: 6, maximum: 20}
+    Numbers:
+      type: array
+      minItems: 6
+      maxItems: 20
+      uniqueItems: true
+      items: {type: integer, minimum: 1, maximum: 60}
+      description: Ordem crescente; tamanho deve ser igual a numberCount. Interface formata com dois dígitos.
+    DrawSnapshot:
+      type: object
+      additionalProperties: false
+      required: [id, number, date, scheduledAt]
+      properties:
+        id: {$ref: '#/components/schemas/Identifier'}
+        number: {type: integer, minimum: 1}
+        date: {type: string, format: date}
+        scheduledAt: {type: string, format: date-time}
+    UpcomingDraw:
+      type: object
+      additionalProperties: false
+      required: [id, number, date, scheduledAt, status, supportedNumberCounts]
+      properties:
+        id: {$ref: '#/components/schemas/Identifier'}
+        number: {type: integer, minimum: 1}
+        date: {type: string, format: date}
+        scheduledAt: {type: string, format: date-time}
+        status: {type: string, const: upcoming}
+        supportedNumberCounts: {type: array, uniqueItems: true, minItems: 1, maxItems: 15, items: {$ref: '#/components/schemas/NumberCount'}, description: Todos os quinze tamanhos são exigidos no lançamento completo.}
+    UpcomingDraws:
+      type: object
+      additionalProperties: false
+      required: [timezone, updatedAt, draws]
+      properties:
+        timezone: {type: string, const: America/Sao_Paulo}
+        updatedAt: {type: string, format: date-time}
+        draws: {type: array, items: {$ref: '#/components/schemas/UpcomingDraw'}}
+    History:
+      oneOf:
+        - {$ref: '#/components/schemas/AvailableHistory'}
+        - {$ref: '#/components/schemas/UnavailableHistory'}
+      discriminator:
+        propertyName: status
+        mapping: {available: '#/components/schemas/AvailableHistory', unavailable: '#/components/schemas/UnavailableHistory'}
+    AvailableHistory:
+      type: object
+      additionalProperties: false
+      required: [status, numberCount, unit, sampleSize, periodStart, periodEnd, updatedAt, evaluationType, exactMatches, notice]
+      description: Uma seleção por concurso; contagens exatas não são número de prêmios. Soma das três contagens <= sampleSize; periodStart <= periodEnd. numberCount deve corresponder à execução que contém este resumo. updatedAt refere-se ao resumo congelado, não à consulta atual.
+      properties:
+        status: {type: string, const: available}
+        numberCount: {$ref: '#/components/schemas/NumberCount'}
+        unit: {type: string, const: draws}
+        sampleSize: {type: integer, minimum: 1}
+        periodStart: {type: string, format: date}
+        periodEnd: {type: string, format: date}
+        updatedAt: {type: string, format: date-time}
+        evaluationType: {type: string, enum: [pre_draw, retrospective, exploratory]}
+        exactMatches:
+          type: object
+          additionalProperties: false
+          required: [four, five, six]
+          properties:
+            four: {type: integer, minimum: 0}
+            five: {type: integer, minimum: 0}
+            six: {type: integer, minimum: 0}
+        notice: {type: string, minLength: 1, description: Explica amostra e natureza da avaliação; em retrospectiva/exploratória informa a limitação expressamente.}
+    UnavailableHistory:
+      type: object
+      additionalProperties: false
+      required: [status, notice]
+      properties:
+        status: {type: string, const: unavailable}
+        notice: {type: string, minLength: 1}
+    Simulation:
+      oneOf:
+        - {$ref: '#/components/schemas/PendingSimulation'}
+        - {$ref: '#/components/schemas/ReadySimulation'}
+        - {$ref: '#/components/schemas/FailedSimulation'}
+      discriminator:
+        propertyName: status
+        mapping: {pending: '#/components/schemas/PendingSimulation', ready: '#/components/schemas/ReadySimulation', failed: '#/components/schemas/FailedSimulation'}
+    PendingSimulation:
+      type: object
+      additionalProperties: false
+      required: [id, status, expiresAt]
+      properties:
+        id: {$ref: '#/components/schemas/Identifier'}
+        status: {type: string, const: pending}
+        expiresAt: {type: string, format: date-time}
+    ReadySimulation:
+      type: object
+      additionalProperties: false
+      required: [id, status, draw, numbers, numberCount, generatedAt, expiresAt, history]
+      properties:
+        id: {$ref: '#/components/schemas/Identifier'}
+        status: {type: string, const: ready}
+        draw: {$ref: '#/components/schemas/DrawSnapshot'}
+        numbers: {$ref: '#/components/schemas/Numbers'}
+        numberCount: {$ref: '#/components/schemas/NumberCount'}
+        generatedAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        history: {$ref: '#/components/schemas/History'}
+    FailedSimulation:
+      type: object
+      additionalProperties: false
+      required: [id, status, expiresAt, error]
+      properties:
+        id: {$ref: '#/components/schemas/Identifier'}
+        status: {type: string, const: failed}
+        expiresAt: {type: string, format: date-time}
+        error: {$ref: '#/components/schemas/ErrorDetail'}
+    ShareCreationReplay:
+      type: object
+      additionalProperties: false
+      required: [publicId, url, expiresAt]
+      properties:
+        publicId: {$ref: '#/components/schemas/Identifier'}
+        url: {type: string, format: uri, description: 'URL HTTPS pública /s/{publicId}; nunca inclui token.'}
+        expiresAt: {type: string, format: date-time}
+        managementToken: {type: string, minLength: 1, readOnly: true, description: Presente somente na criação ou replay autorizado de até 24 horas; persistir o hash no servidor.}
+    CreatedShare:
+      allOf:
+        - {$ref: '#/components/schemas/ShareCreationReplay'}
+        - {type: object, required: [managementToken]}
+    PublicShare:
+      type: object
+      additionalProperties: false
+      required: [publicId, draw, numberCount, numbers, generatedAt, expiresAt, state, notice]
+      properties:
+        publicId: {$ref: '#/components/schemas/Identifier'}
+        draw: {$ref: '#/components/schemas/DrawSnapshot'}
+        numberCount: {$ref: '#/components/schemas/NumberCount'}
+        numbers: {$ref: '#/components/schemas/Numbers'}
+        generatedAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        state: {type: string, enum: [active, draw_closed, draw_rescheduled]}
+        notice: {type: string, minLength: 1, description: Identifica a simulação; reagendamento informa a nova data confirmada sem alterar o snapshot original.}
+    ErrorDetail:
+      type: object
+      additionalProperties: false
+      required: [code, message, requestId]
+      properties:
+        code: {type: string, enum: [INVALID_REQUEST, INVALID_INPUT, INVALID_NUMBER_COUNT, UNSUPPORTED_NUMBER_COUNT, UNSUPPORTED_MEDIA_TYPE, FORBIDDEN_ORIGIN, INVALID_MANAGEMENT_TOKEN, NOT_FOUND, EXPIRED_OR_REVOKED, DRAW_CLOSED, DRAW_CHANGED, IDEMPOTENCY_CONFLICT, SIMULATION_NOT_READY, RATE_LIMITED, SOURCE_UNAVAILABLE, ENGINE_UNAVAILABLE, GENERATION_TIMEOUT, SERVICE_UNAVAILABLE]}
+        message: {type: string, minLength: 1, description: Mensagem pública sem detalhes internos ou dados secretos.}
+        requestId: {type: string, minLength: 1, description: Identificador opaco para suporte; não codifica sessão ou dados internos.}
+        fields:
+          type: object
+          additionalProperties: {type: string}
+          description: Detalhes opcionais sobre campos públicos inválidos; não ecoar credenciais ou valores secretos.
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties: {error: {$ref: '#/components/schemas/ErrorDetail'}}
+  responses:
+    InvalidRequest:
+      description: JSON malformado, estrutura de corpo inválida ou Idempotency-Key ausente/inválida. Código INVALID_REQUEST; não expor erros técnicos internos.
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    InvalidManagementToken:
+      description: Credencial de revogação ausente ou inválida. Código INVALID_MANAGEMENT_TOKEN; não confirmar a existência do ID solicitado.
+      headers:
+        WWW-Authenticate: {schema: {type: string, const: Bearer}}
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    ForbiddenOrigin:
+      description: Origin ausente ou não permitido; não executar a mutação. Código FORBIDDEN_ORIGIN.
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    NotFound:
+      description: Recurso inexistente, sessão ausente/inválida ou sem propriedade da execução; não revelar qual hipótese ocorreu. Código NOT_FOUND. Na revogação, credencial ausente/inválida usa 401.
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Gone:
+      description: Recurso expirado ou compartilhamento revogado; nunca recriar ao ler. Em recurso privado, verificar propriedade antes de informar expiração. Código EXPIRED_OR_REVOKED.
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Conflict:
+      description: Concurso encerrado/alterado, chave de idempotência reutilizada com outro corpo ou simulação ainda não pronta para card/compartilhamento.
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    UnsupportedMedia:
+      description: POST requer Content-Type application/json.
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    InvalidInput:
+      description: Quantidade inválida ou ainda não suportada usa INVALID_NUMBER_COUNT ou UNSUPPORTED_NUMBER_COUNT. Formato de card inválido usa INVALID_INPUT. Não gerar saída substituta.
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    RateLimited:
+      description: Limite temporário atingido; respeitar Retry-After.
+      headers: {Retry-After: {$ref: '#/components/headers/RateRetry'}}
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Unavailable:
+      description: Fonte, motor, geração ou serviço indisponível; códigos SOURCE_UNAVAILABLE, ENGINE_UNAVAILABLE, GENERATION_TIMEOUT ou SERVICE_UNAVAILABLE. Nunca substituir silenciosamente por números aleatórios.
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}

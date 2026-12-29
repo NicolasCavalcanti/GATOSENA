@@ -1,0 +1,53 @@
+# Publicação e operação
+
+## Publicar
+
+1. Registre `gatosena.com.br` e aponte o DNS para a hospedagem.
+2. Crie um Postgres. Todas as tabelas ficam no esquema `gs`, fora do `public`. Em provedores com API automática, não exponha esse esquema.
+3. Defina as variáveis de [`.env.example`](../.env.example) no painel da hospedagem, com `APP_ENV=production`. No Netlify, elas precisam do escopo Functions.
+4. Rode `npm run migrate`.
+5. Rode `npm run admin:create -- seu@email` com `ADMIN_PASSWORD` no ambiente e cadastre o endereço no aplicativo autenticador.
+6. Publique. `netlify.toml` já traz o build e a rotina de 5 minutos. Em outro servidor Node, use `npm run build` e `npm start` atrás de um proxy com HTTPS e compressão, e chame `POST /api/internal/cron` a cada 5 minutos com `Authorization: Bearer CRON_SECRET`.
+7. Em `/admin`, resolva a lista “Pendências para publicar”.
+
+Ambientes que não são de produção ficam bloqueados para buscadores.
+
+## Rotina dos concursos
+
+A resposta da CAIXA usada aqui traz a data do próximo concurso, mas não o horário do sorteio. O horário mudou mais de uma vez em 2026, então o site não o presume: **um administrador confirma o horário de cada concurso** em `/admin`. Até lá, o concurso não aparece.
+
+- A data é conferida a cada 30 minutos, ou a cada 5 minutos entre duas horas antes e duas horas depois do sorteio.
+- Se a confirmação vencer e a fonte falhar, novas gerações param. O que já foi emitido continua no ar.
+- Se a data mudar, o horário precisa ser confirmado de novo.
+- Se um resultado recebido divergir do gravado, a atualização é recusada e registrada na auditoria.
+- Com a fonte fora do ar, a confirmação manual vale pelos mesmos 30 ou 5 minutos.
+
+Antes de depender da fonte, confira as condições de uso e se a hospedagem consegue acessá-la.
+
+## Problemas comuns
+
+| Sinal | O que fazer |
+|---|---|
+| Geração incorreta | Desative “Geração” em `/admin`, retire a versão e publique a anterior |
+| Links com problema | Desative “Compartilhamento” ou invalide o resultado |
+| Fonte falhando | Veja o erro em `/admin`, confirme o concurso à mão e importe resultados em JSON |
+| Suspeita de vazamento | Troque `APP_SECRET`, `CRON_SECRET` e `ENGINE_TOKEN`. Trocar `APP_SECRET` exige recriar os administradores |
+
+## Cópias de segurança
+
+Faça cópia diária do banco com retenção de até 30 dias e guarde fora do servidor principal. Para restaurar:
+
+1. Restaure em um banco novo.
+2. Reaplique as remoções de links posteriores à cópia. Exporte antes: `select public_id, revoked_at from gs.shares where revoked_at is not null`.
+3. Rode `npm run migrate` e chame a rotina para aplicar a retenção.
+4. Troque `DATABASE_URL`.
+
+A restauração ainda precisa ser ensaiada no provedor escolhido.
+
+## Registros técnicos
+
+O servidor escreve JSON sem IP, sessão, credencial ou números. Configure 30 dias de retenção na hospedagem. Verifique com apoio jurídico se o operador precisa guardar registros de acesso por seis meses (Marco Civil, art. 15).
+
+## Apoio e anúncios
+
+As duas chaves começam desligadas, e o painel recusa ligá-las sem fornecedor. Para o apoio, implemente `SupportProvider` em `src/lib/support.ts` com o prestador escolhido: criação da cobrança, verificação do aviso e a escolha do valor em `/apoio`. O registro único por aviso e o tratamento de estorno já existem. Para anúncios, falta escolher o fornecedor, criar o espaço na página inicial, incluir a categoria no consentimento e liberar os domínios na política de conteúdo em `src/middleware.ts`.

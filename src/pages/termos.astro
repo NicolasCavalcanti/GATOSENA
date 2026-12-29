@@ -1,0 +1,29 @@
+---
+import Page from '../layouts/Page.astro';
+import { env } from '../lib/env';
+import { CONTENT_UPDATED } from '../lib/seo';
+const { name, document } = env.operator;
+---
+<Page title="Termos de uso | GatoSena" h1="Termos de uso" name="Termos de uso" path="/termos" updated={CONTENT_UPDATED} description="Condições de uso do GatoSena: simulação gratuita, sem registro de aposta, regras dos links compartilhados, limites de uso e responsabilidades.">
+  <p>Estes termos valem para o uso do GatoSena{name ? `, operado por ${name}${document ? `, ${document}` : ''}` : ''}. Ao usar o site, você concorda com eles.</p>
+  <h2>1. O serviço</h2>
+  <p>O GatoSena gera, sem custo, uma combinação de 6 a 20 dezenas para um concurso futuro da Mega-Sena. É uma simulação. A combinação não é aposta, bilhete, comprovante, previsão ou garantia de acerto.</p>
+  <h2>2. Quem pode usar</h2>
+  <p>O site é destinado a maiores de 18 anos. Não é preciso criar conta.</p>
+  <h2>3. Apostas</h2>
+  <p>Não vendemos nem intermediamos apostas, não organizamos bolões e não pagamos prêmios. Quem quiser apostar deve usar os canais oficiais da CAIXA e respeitar os prazos dela. O limite de horário mostrado aqui vale só para a simulação.</p>
+  <h2>4. Resultados e histórico</h2>
+  <p>A mesma data e quantidade pode devolver os mesmos números para você e para outras pessoas. Não prometemos exclusividade. Quando houver um resumo histórico, ele descreve um estudo sobre concursos passados e não garante acertos futuros.</p>
+  <h2>5. Links e imagens</h2>
+  <p>Você decide se quer criar um link. Quem tiver o link vê os números, a data e o concurso. O link funciona por até 180 dias depois da data do concurso, e você pode removê-lo antes. A remoção não alcança imagens que outras pessoas já baixaram.</p>
+  <h2>6. Uso adequado</h2>
+  <p>Não use o site para sobrecarregar o serviço, burlar limites, acessar dados de outras pessoas ou apresentar uma simulação como aposta registrada ou resultado oficial.</p>
+  <h2>7. Disponibilidade</h2>
+  <p>O site depende da confirmação das datas oficiais. Se essa confirmação ou a geração falhar, informamos a indisponibilidade e não inventamos números. Podemos corrigir ou invalidar um resultado incorreto, com aviso na página.</p>
+  <h2>8. Apoio e publicidade</h2>
+  <p>Se um dia houver apoio voluntário ou anúncios, eles serão identificados e não mudarão os números nem o acesso ao simulador.</p>
+  <h2>9. Marcas</h2>
+  <p>GatoSena, o gato e o logotipo pertencem ao projeto. Mega-Sena é uma modalidade administrada pela CAIXA, com quem não temos vínculo.</p>
+  <h2>10. Mudanças e contato</h2>
+  <p>Podemos atualizar estes termos e indicaremos a nova data nesta página. Aplicam-se as leis brasileiras. Dúvidas podem ser enviadas pela <a href="/contato">página de contato</a>.</p>
+</Page>

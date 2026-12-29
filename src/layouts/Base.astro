@@ -1,0 +1,77 @@
+---
+import '../styles/global.css';
+import Consent from '../components/Consent.astro';
+import { env } from '../lib/env';
+import { BRAND, DESCRIPTOR, TAGLINE } from '../lib/seo';
+interface Props {
+  title: string; description: string; path: string; noindex?: boolean; jsonLd?: object[];
+  ogTitle?: string; ogImage?: string; ogAlt?: string; bare?: boolean;
+}
+const { title, description, path, noindex = false, jsonLd = [], ogTitle = title, bare = false } = Astro.props;
+const ogImage = Astro.props.ogImage ?? `${env.siteUrl}/og-gatosena.png`;
+const ogAlt = Astro.props.ogAlt ?? `Gato verde e dourado do ${BRAND} com um trevo no colar. ${DESCRIPTOR}.`;
+const canonical = env.siteUrl + path;
+const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': jsonLd }).replaceAll('<', '\\u003c');
+const google = env.googleVerification, bing = env.bingVerification;
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1'} />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    <link rel="preload" href="/fonts/sora-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#0B5D3B" />
+    <meta property="og:site_name" content={BRAND} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {google && <meta name="google-site-verification" content={google} />}
+    {bing && <meta name="msvalidate.01" content={bing} />}
+    {jsonLd.length > 0 && <script is:inline type="application/ld+json" set:html={ld} />}
+  </head>
+  <body>
+    <a class="pular" href="#conteudo">Ir para o conteúdo</a>
+    {env.testDouble && <aside class="teste" aria-label="Aviso">Ambiente de teste: os números exibidos aqui são fictícios.</aside>}
+    <header class="topo">
+      <div class="limite">
+        <a href="/"><img src="/brand/logo.svg" alt={`${BRAND}, página inicial`} width="784" height="200" /></a>
+        <span>{DESCRIPTOR}</span>
+      </div>
+    </header>
+    <main id="conteudo"><slot /></main>
+    {!bare && (
+      <footer>
+        <div class="limite">
+          <img src="/brand/logo-escuro.svg" alt={BRAND} width="784" height="200" loading="lazy" />
+          <nav aria-label="Rodapé">
+            <ul>
+              <li><a href="/sobre">Sobre</a></li><li><a href="/contato">Contato</a></li><li><a href="/termos">Termos de uso</a></li>
+              <li><a href="/privacidade">Privacidade</a></li><li><a href="/cookies">Cookies</a></li>
+              <li><button type="button" data-consent-open>Preferências de cookies</button></li>
+            </ul>
+          </nav>
+          <p>{TAGLINE} Destinado a maiores de 18 anos.</p>
+          <p>Site independente, sem vínculo com a CAIXA. Não recebe apostas, não registra bilhetes e não paga prêmios.</p>
+        </div>
+      </footer>
+      <Consent />
+    )}
+  </body>
+</html>

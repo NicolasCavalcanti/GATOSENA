@@ -1,0 +1,15 @@
+<section class="consent" id="consent" aria-label="Preferências de cookies" hidden>
+  <div>
+    <p>Podemos contar o uso do site, sem identificar você? <a href="/cookies">Sobre os cookies</a> <button type="button" class="configurar" data-config aria-expanded="false">Configurar</button></p>
+    <div data-options hidden>
+      <label><input type="checkbox" checked disabled /> <span><strong>Essenciais.</strong> Mantêm a sessão da simulação e esta escolha.</span></label>
+      <label><input type="checkbox" data-metrics /> <span><strong>Métricas.</strong> Contagens diárias de uso, sem perfil individual.</span></label>
+    </div>
+    <div class="linha">
+      <button type="button" class="botao leve" data-accept>Aceitar</button>
+      <button type="button" class="botao leve" data-reject>Rejeitar não necessários</button>
+      <button type="button" class="botao" data-save hidden>Salvar escolha</button>
+    </div>
+  </div>
+</section>
+<script>import '../scripts/consent';</script>

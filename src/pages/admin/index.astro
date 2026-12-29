@@ -1,0 +1,95 @@
+---
+import Base from '../../layouts/Base.astro';
+import { currentAdmin } from '../../lib/admin';
+import { db } from '../../lib/db';
+import { engineAdapter } from '../../lib/engine';
+import { launchPending } from '../../lib/launch';
+import { flags } from '../../lib/settings';
+import { brDate, spDate, spTime } from '../../lib/time';
+
+const admin = await currentAdmin(Astro.cookies);
+if (!admin) return Astro.redirect('/admin/entrar', 303);
+Astro.response.headers.set('cache-control', 'private, no-store');
+const d = await db();
+const [pending, flag, [source], upcoming, [last], engines, histories, metrics, results, shares, trail, money] = await Promise.all([
+  launchPending(), flags(), d.query('select * from gs.source_state'),
+  d.query(`select * from gs.draws where status = 'upcoming' order by date limit 10`), d.query(`select * from gs.draws where status = 'drawn' order by number desc limit 1`),
+  d.query('select * from gs.engine_configs order by created_at desc limit 10'),
+  d.query('select h.*, c.version from gs.history_snapshots h join gs.engine_configs c on c.id = h.engine_config_id order by h.created_at desc limit 20'),
+  d.query(`select event, sum(count) filter (where day = $1)::int hoje, sum(count) filter (where day > $1::date - 7)::int semana, sum(count) filter (where day > $1::date - 30)::int mes from gs.metrics_daily where day > $1::date - 30 group by event order by event`, [spDate()]),
+  d.query('select r.*, c.version from gs.numerical_results r join gs.engine_configs c on c.id = r.engine_config_id order by r.created_at desc limit 15'),
+  d.query('select count(*) filter (where revoked_at is null and expires_at > now())::int ativos, count(*) filter (where revoked_at is not null)::int removidos from gs.shares'),
+  d.query('select * from gs.audit_events order by id desc limit 30'),
+  d.query('select currency, status, count(*)::int n, sum(amount_cents)::int total from gs.support_payments group by 1, 2'),
+]);
+const when = (v: Date | null) => (v ? `${brDate(spDate(v))} ${spTime(v)}` : 'nunca');
+const ok = Astro.url.searchParams.get('ok'), erro = Astro.url.searchParams.get('erro');
+const m = Object.fromEntries(metrics.map((x) => [x.event, x.mes ?? 0]));
+const rate = (a: string, b: string) => (m[b] ? `${Math.round((100 * (m[a] ?? 0)) / m[b])}% (${m[a] ?? 0} de ${m[b]})` : 'sem dados');
+const LABEL: Record<string, string> = { simulation_enabled: 'Geração', sharing_enabled: 'Compartilhamento', support_enabled: 'Apoio', ads_enabled: 'Anúncios' };
+---
+<Base title="Administração | GatoSena" description="Área restrita." path="/admin" noindex bare>
+  <div class="limite pagina adm">
+    <div class="linha"><h1>Administração</h1><form method="post" action="/api/admin"><input type="hidden" name="acao" value="sair" /><span>{admin.email}</span> <button class="botao leve">Sair</button></form></div>
+    {ok && <p class="bom" role="status">{ok}</p>}{erro && <p class="falha" role="alert">{erro}</p>}
+
+    <section class="cartao"><h2>Pendências para publicar</h2>{pending.length ? <ul>{pending.map((p) => <li>{p}</li>)}</ul> : <p>Nenhuma pendência registrada.</p>}</section>
+
+    <section class="cartao"><h2>Fonte e concursos</h2>
+      <p>Última atualização válida: {when(source!.last_success_at)}. Última tentativa: {when(source!.last_attempt_at)}. Falhas seguidas: {source!.failures}.{source!.last_error && ` Erro: ${source!.last_error}.`}</p>
+      <p>Último resultado gravado: {last ? `concurso ${last.number}, ${brDate(last.date)}, ${last.numbers.join(' ')}` : 'nenhum'}.</p>
+      <div class="rolar" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Concurso</th><th>Data</th><th>Horário</th><th>Fonte</th><th>Confirmado</th></tr></thead><tbody>
+        {upcoming.map((u) => <tr><td>{u.number}</td><td>{brDate(u.date)}</td><td>{u.scheduled_at ? spTime(u.scheduled_at) : 'falta confirmar'}</td><td>{u.source}</td><td>{when(u.confirmed_at)}</td></tr>)}</tbody></table></div>
+      <form method="post" action="/api/admin"><input type="hidden" name="acao" value="atualizar_fonte" /><button class="botao leve">Atualizar pela fonte oficial</button></form>
+      <details><summary>Confirmar data e horário de um concurso</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="confirmar_concurso" />
+        <label>Concurso <input name="numero" inputmode="numeric" required value={upcoming[0]?.number} /></label><label>Data <input name="data" type="date" required value={upcoming[0]?.date} /></label><label>Horário do sorteio em Brasília <input name="hora" type="time" required /></label><label>Fonte oficial consultada <input name="motivo" required /></label><button class="botao">Confirmar</button></form></details>
+      <details><summary>Importar resultados oficiais</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="importar_resultados" />
+        <label>Lista em JSON, com number, date (AAAA-MM-DD) e numbers <textarea name="json" rows="5" required></textarea></label><label>Origem dos dados <input name="motivo" required /></label><button class="botao">Conferir e importar</button></form></details>
+    </section>
+
+    <section class="cartao"><h2>Motor</h2>
+      {engines.map((e) => <div class="item"><p><strong>{e.version}</strong> ({e.adapter}{engineAdapter(e.adapter) ? '' : ', não configurado neste ambiente'}). {e.published ? 'Publicado.' : 'Não publicado.'} Tamanhos homologados: {e.supported.length ? e.supported.join(', ') : 'nenhum'}.</p>
+        {e.verification?.matriz?.some((x: any) => !x.ok) && <p>Falhas: {e.verification.matriz.filter((x: any) => !x.ok).map((x: any) => `${x.numberCount} (${x.error})`).join('; ')}</p>}
+        {e.adapter !== 'test-double' && <div class="linha"><form method="post" action="/api/admin"><input type="hidden" name="acao" value="homologar_motor" /><input type="hidden" name="id" value={e.id} /><button class="botao leve">Homologar 6 a 20</button></form>
+          {e.published ? <form method="post" action="/api/admin" class="linha"><input type="hidden" name="acao" value="despublicar_motor" /><input type="hidden" name="id" value={e.id} /><input name="motivo" aria-label="Motivo" placeholder="Motivo" required /><button class="botao leve">Retirar</button></form>
+            : <form method="post" action="/api/admin"><input type="hidden" name="acao" value="publicar_motor" /><input type="hidden" name="id" value={e.id} /><button class="botao" disabled={!e.verified_at}>Publicar</button></form>}</div>}</div>)}
+      <details><summary>Cadastrar versão do motor</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="cadastrar_motor" />
+        <label>Versão <input name="versao" required /></label><label>Adaptador <select name="adaptador"><option value="http">Serviço HTTP (ENGINE_URL)</option><option value="process">Programa local (ENGINE_COMMAND)</option></select></label><label>Parâmetros internos em JSON <textarea name="parametros" rows="3"></textarea></label><button class="botao">Cadastrar</button></form></details>
+    </section>
+
+    <section class="cartao"><h2>Histórico do estudo</h2>
+      {histories.map((h) => <div class="item"><p>{h.version}, {h.number_count} dezenas, {h.evaluation_type}: {h.sample_size} concursos de {brDate(h.period_start)} a {brDate(h.period_end)}. Faixas de 0 a 6: {h.matches.join(', ')}. {h.published ? 'Publicado.' : 'Não publicado.'}</p>
+        <form method="post" action="/api/admin" class="linha"><input type="hidden" name="id" value={h.id} /><input type="hidden" name="acao" value={h.published ? 'despublicar_historico' : 'publicar_historico'} />{h.published && <input name="motivo" aria-label="Motivo" placeholder="Motivo" required />}<button class="botao leve">{h.published ? 'Retirar' : 'Publicar'}</button></form></div>)}
+      <details><summary>Importar avaliação detalhada</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="importar_historico" /><label>JSON no formato descrito em docs/MOTOR.md <textarea name="json" rows="6" required></textarea></label><button class="botao">Conferir e importar</button></form></details>
+    </section>
+
+    <section class="cartao"><h2>Chaves de operação</h2>
+      {Object.entries(flag).map(([k, v]) => <form method="post" action="/api/admin" class="linha item"><input type="hidden" name="acao" value="alterar_chave" /><input type="hidden" name="chave" value={k} /><input type="hidden" name="valor" value={String(!v)} /><span>{LABEL[k]}: <strong>{v ? 'ativado' : 'desativado'}</strong></span><button class="botao leve">{v ? 'Desativar' : 'Ativar'}</button></form>)}
+    </section>
+
+    <section class="cartao"><h2>Resultados e links</h2><p>Links ativos: {shares[0]!.ativos}. Removidos: {shares[0]!.removidos}.</p>
+      <div class="rolar" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Concurso</th><th>Dezenas</th><th>Estado</th><th>Versão</th><th>Identificador interno</th></tr></thead><tbody>
+        {results.map((r) => <tr><td>{r.draw_number}</td><td>{r.numbers?.join(' ') ?? r.number_count}</td><td>{r.invalidated_at ? 'invalidado' : r.status}{r.error_code && ` (${r.error_code})`}</td><td>{r.version}</td><td>{r.id}</td></tr>)}</tbody></table></div>
+      <details><summary>Remover um link compartilhado</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="revogar_link" /><label>Endereço ou código do link <input name="id" required /></label><label>Motivo e verificação feita <input name="motivo" required /></label><button class="botao">Remover link</button></form></details>
+      <details><summary>Invalidar um resultado incorreto</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="invalidar_resultado" /><label>Identificador interno <input name="id" required /></label><label>Motivo <input name="motivo" required /></label><button class="botao">Invalidar</button></form></details>
+      <form method="post" action="/api/admin"><input type="hidden" name="acao" value="aplicar_retencao" /><button class="botao leve">Aplicar retenção agora</button></form>
+    </section>
+
+    <section class="cartao"><h2>Métricas dos últimos 30 dias</h2>
+      <ul><li>Intenção de compartilhar: {rate('share_options_opened', 'simulation_succeeded')}</li><li>Cards baixados por resultado: {rate('card_download_initiated', 'simulation_succeeded')}</li><li>Conversão de quem recebeu um link: {rate('referred_simulation_completed', 'referral_landing')}</li></ul>
+      <p>Eventos do navegador só existem para quem aceitou métricas. As taxas acima usam apenas esse grupo. Solicitações, links, imagens e falhas são contados no servidor para todos.</p>
+      <div class="rolar" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Evento</th><th>Hoje</th><th>7 dias</th><th>30 dias</th></tr></thead><tbody>{metrics.map((x) => <tr><td>{x.event}</td><td>{x.hoje ?? 0}</td><td>{x.semana ?? 0}</td><td>{x.mes ?? 0}</td></tr>)}</tbody></table></div>
+      <h3>Apoio confirmado pelo prestador</h3>{money.length ? <ul>{money.map((x) => <li>{x.currency} {(x.total / 100).toFixed(2)}, {x.n} registros, {x.status}</li>)}</ul> : <p>Nenhum registro.</p>}
+    </section>
+
+    <section class="cartao"><h2>Auditoria</h2><div class="rolar" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Alvo</th><th>Motivo</th></tr></thead><tbody>
+      {trail.map((t) => <tr><td>{when(t.at)}</td><td>{t.actor}</td><td>{t.action}</td><td>{t.target}</td><td>{t.reason}</td></tr>)}</tbody></table></div></section>
+  </div>
+</Base>
+<style is:global>
+  .adm { display: grid; gap: 20px; } .adm > * { min-width: 0; } .adm h2 { font-size: 1.3rem; margin-top: 0; }
+  .adm .linha { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; } .adm .item { border-bottom: 1px solid #e6dcc0; padding: 10px 0; }
+  .adm summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 600; } .bom { background: #e3f1e4; padding: 14px 16px; border-radius: 12px; }
+  .adm input:not([type=hidden]), .adm textarea, .adm select { min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--linha); border-radius: 12px; font: 400 1rem var(--corpo); }
+  .formulario { display: grid; gap: 14px; max-width: 560px; } .formulario label { display: grid; gap: 6px; font-weight: 600; } .formulario :is(input:not([type=hidden]), textarea, select) { width: 100%; }
+</style>
