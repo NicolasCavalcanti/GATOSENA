@@ -25,7 +25,7 @@ O exemplo de ambiente liga um calendário e números **fictícios**, com aviso e
 | `npm test` | Testes de API, contrato, regras e segurança |
 | `npm run test:e2e` | Testes no navegador e de acessibilidade, depois do build |
 | `npm run migrate` | Aplica as migrações em `DATABASE_URL` |
-| `npm run admin:create -- email` | Cria um administrador com senha e autenticador |
+| `npm run admin:create -- email` | Cria um administrador com e-mail e senha |
 | `npm run brand:build` | Recria todas as versões da marca |
 
 Para testar com um Postgres real, aplique as migrações em um banco descartável e use `TEST_DATABASE_URL=... npx vitest run --no-file-parallelism`. Cada teste cria um banco `gs_teste_*` nesse servidor.

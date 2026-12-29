@@ -1,12 +1,10 @@
 ---
-import QRCode from 'qrcode';
 import Base from '../../layouts/Base.astro';
 import { readInvite } from '../../lib/invites';
 const t = Astro.url.searchParams.get('t') ?? '', erro = Astro.url.searchParams.get('erro');
 const invite = t ? await readInvite(t) : null;
 Astro.response.headers.set('cache-control', 'private, no-store');
 if (!invite) Astro.response.status = 410;
-const qr = invite && await QRCode.toDataURL(invite.uri, { margin: 2, width: 220 });
 ---
 <Base title="Criar acesso | GatoSena" description="Área restrita." path="/admin/convite" noindex bare>
   <div class="limite pagina leitura">
@@ -14,14 +12,8 @@ const qr = invite && await QRCode.toDataURL(invite.uri, { margin: 2, width: 220 
     {erro && <p class="falha" role="alert">{erro}</p>}
     {invite ? <>
       <p>O acesso será criado para {invite.email}. Este convite vale uma única vez.</p>
-      <h2>1. Cadastre o autenticador</h2>
-      <p>Leia o código com um aplicativo como o Google Authenticator. No celular, <a href={invite.uri}>abra direto no aplicativo</a>.</p>
-      <img src={qr} width="220" height="220" alt="Código para o aplicativo autenticador" />
-      <p>Se preferir digitar, use a chave <strong style="overflow-wrap:anywhere">{invite.secret}</strong>.</p>
-      <h2>2. Crie a senha</h2>
       <form method="post" action="/api/admin" class="cartao entrada"><input type="hidden" name="acao" value="aceitar_convite" /><input type="hidden" name="convite" value={t} />
         <label>Senha, com 14 ou mais caracteres <input name="senha" type="password" minlength="14" autocomplete="new-password" required /></label>
-        <label>Código de 6 números do autenticador <input name="codigo" inputmode="numeric" autocomplete="one-time-code" required /></label>
         <button class="botao">Criar acesso</button></form>
     </> : <p>Este convite não vale mais. Se você já criou o acesso, <a href="/admin/entrar">entre por aqui</a>.</p>}
   </div>

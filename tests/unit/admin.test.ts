@@ -1,4 +1,3 @@
-import { Secret, TOTP } from 'otpauth';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { login } from '../../src/lib/admin';
 import { sha256 } from '../../src/lib/crypto';
@@ -11,19 +10,16 @@ let d: Db;
 beforeEach(async () => { d = await freshDb(); });
 const invite = (t: string, hours = 1) => d.query(`insert into gs.admin_invites (token_hash, email, expires_at) values ($1, 'pessoa@exemplo.test', now() + make_interval(hours => $2))`, [sha256(t), hours]);
 
-test('convite cria um acesso uma única vez e exige senha longa e autenticador', async () => {
+test('convite cria um acesso uma única vez e exige senha longa', async () => {
   await invite('abc');
-  const i = (await readInvite('abc'))!, code = () => new TOTP({ secret: Secret.fromBase32(i.secret) }).generate();
-  expect((await readInvite('abc'))!.secret).toBe(i.secret);
-  await expect(acceptInvite('1.1.1.1', 'abc', 'curta', code())).rejects.toThrow('14 ou mais');
-  await expect(acceptInvite('1.1.1.1', 'abc', 'uma senha bem longa', '12345')).rejects.toThrow('não confere');
-  await acceptInvite('1.1.1.1', 'abc', 'uma senha bem longa', code());
+  expect((await readInvite('abc'))!.email).toBe('pessoa@exemplo.test');
+  await expect(acceptInvite('1.1.1.1', 'abc', 'curta')).rejects.toThrow('14 ou mais');
+  await acceptInvite('1.1.1.1', 'abc', 'uma senha bem longa');
   expect(await readInvite('abc')).toBeNull();
-  await expect(acceptInvite('1.1.1.1', 'abc', 'uma senha bem longa', code())).rejects.toThrow('não vale mais');
-  expect(await login(new Jar() as any, '1.1.1.1', 'pessoa@exemplo.test', 'uma senha bem longa', code())).toBe(true);
+  await expect(acceptInvite('1.1.1.1', 'abc', 'uma senha bem longa')).rejects.toThrow('não vale mais');
+  expect(await login(new Jar() as any, '1.1.1.1', 'pessoa@exemplo.test', 'uma senha bem longa')).toBe(true);
   await invite('outro');
-  const o = (await readInvite('outro'))!;
-  await expect(acceptInvite('1.1.1.1', 'outro', 'outra senha bem longa', new TOTP({ secret: Secret.fromBase32(o.secret) }).generate())).rejects.toThrow('Já existe');
+  await expect(acceptInvite('1.1.1.1', 'outro', 'outra senha bem longa')).rejects.toThrow('Já existe');
 });
 test('convite vencido ou desconhecido não abre', async () => {
   await invite('velho', -1);

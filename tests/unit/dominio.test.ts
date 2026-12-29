@@ -14,7 +14,6 @@ import { POST as admin } from '../../src/pages/api/admin/index';
 import { POST as cron } from '../../src/pages/api/internal/cron';
 import { POST as events } from '../../src/pages/api/events';
 import { scryptSync } from 'node:crypto';
-import { Secret, TOTP } from 'otpauth';
 import { freshDb, hit, Jar, seedEngine } from './helpers';
 
 const raw = { tipoJogo: 'MEGA_SENA', numero: 2950, dataApuracao: '26/12/2026', listaDezenas: ['04', '11', '23', '35', '47', '60'], numeroConcursoProximo: 2951, dataProximoConcurso: '31/12/2026' };
@@ -81,13 +80,15 @@ describe('cards', () => {
 });
 
 describe('administração e rotinas', () => {
-  test('exige senha e código, e cada código vale uma vez', async () => {
-    const salt = Buffer.alloc(16, 1), secret = new Secret({ size: 20 });
+  test('exige a senha certa, conta ativa e limita tentativas', async () => {
+    const salt = Buffer.alloc(16, 1);
     const hash = `scrypt$${salt.toString('base64url')}$${scryptSync('senha-bem-comprida', salt, 64, { N: 2 ** 15, r: 8, p: 1, maxmem: 2 ** 26 }).toString('base64url')}`;
-    await d.query('insert into gs.admins (id, email, password_hash, totp_sealed) values (gen_random_uuid(), $1, $2, $3)', ['a@b.c', hash, await seal(secret.base32)]);
-    const code = new TOTP({ secret }).generate(), jar = new Jar() as any;
-    expect(await login(jar, '1', 'a@b.c', 'errada', code)).toBe(false); expect(await login(jar, '1', 'a@b.c', 'senha-bem-comprida', '000000')).toBe(false);
-    expect(await login(jar, '1', 'a@b.c', 'senha-bem-comprida', code)).toBe(true); expect(await login(jar, '1', 'a@b.c', 'senha-bem-comprida', code)).toBe(false);
+    await d.query('insert into gs.admins (id, email, password_hash) values (gen_random_uuid(), $1, $2)', ['a@b.c', hash]);
+    const jar = new Jar() as any, entrar = (senha: string, j = new Jar() as any) => login(j, '1', 'a@b.c', senha);
+    expect(await entrar('errada')).toBe(false); expect(await entrar('')).toBe(false); expect(await login(new Jar() as any, '1', 'x@b.c', 'senha-bem-comprida')).toBe(false);
+    await d.query('update gs.admins set active = false'); expect(await entrar('senha-bem-comprida')).toBe(false);
+    await d.query('update gs.admins set active = true'); expect(await entrar('senha-bem-comprida', jar)).toBe(true);
+    for (let i = 0; i < 4; i++) await entrar('errada'); await expect(entrar('senha-bem-comprida')).rejects.toThrow();
     const send = (f: Record<string, string>, j: Jar, origin?: string) => hit(admin, { method: 'POST', jar: j, origin, raw: new URLSearchParams(f).toString(), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
     expect((await send({ acao: 'alterar_chave', chave: 'simulation_enabled', valor: 'false' }, new Jar())).res.headers.get('location')).toBe('/admin/entrar');
     expect((await send({ acao: 'alterar_chave', chave: 'simulation_enabled', valor: 'false' }, jar, 'https://mau.test')).status).toBe(403);

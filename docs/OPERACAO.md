@@ -6,7 +6,7 @@
 2. Crie um Postgres. Todas as tabelas ficam no esquema `gs`, fora do `public`. Em provedores com API automática, não exponha esse esquema.
 3. Defina as variáveis de [`.env.example`](../.env.example) no painel da hospedagem, com `APP_ENV=production`, `SITE_URL=https://www.gatosena.com.br` e `CONTACT_EMAIL=gatosenasite@gmail.com`. No Netlify, elas precisam do escopo Functions.
 4. Rode `npm run migrate`.
-5. Rode `npm run admin:create -- seu@email` com `ADMIN_PASSWORD` no ambiente e cadastre o endereço no aplicativo autenticador. Outra opção é gravar um convite em `gs.admin_invites`: a pessoa cria a própria senha em `/admin/convite?t=...`.
+5. Rode `npm run admin:create -- seu@email` com `ADMIN_PASSWORD` no ambiente. O painel pede só e-mail e senha: o código do autenticador foi retirado em 29/12/2026 por decisão do titular do projeto, diferente da “autenticação forte” do requisito. Use uma senha exclusiva. Outra opção é gravar um convite em `gs.admin_invites`: a pessoa cria a própria senha em `/admin/convite?t=...`.
 6. Publique. `netlify.toml` já traz o build e a rotina de 5 minutos. Em outro servidor Node, use `npm run build` e `npm start` atrás de um proxy com HTTPS e compressão, e chame `POST /api/internal/cron` a cada 5 minutos com `Authorization: Bearer CRON_SECRET`.
 7. Em `/admin`, resolva a lista “Pendências para publicar”.
 

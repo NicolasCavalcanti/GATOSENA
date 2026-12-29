@@ -1,6 +1,5 @@
 import { randomBytes, randomUUID, scrypt } from 'node:crypto';
-import { Secret, TOTP } from 'otpauth';
-import { seal, sha256, unseal } from './crypto';
+import { sha256 } from './crypto';
 import { db } from './db';
 import { limitIp } from './limits';
 import { audit } from './settings';
@@ -12,31 +11,23 @@ const hashPassword = (password: string) => new Promise<string>((ok, no) => {
     (e ? no(e) : ok(['scrypt', salt.toString('base64url'), h.toString('base64url')].join('$'))));
 });
 
-/** Dados para a pessoa convidada cadastrar o autenticador; null quando o convite não vale mais. */
+/** E-mail da pessoa convidada; null quando o convite não vale mais. */
 export async function readInvite(token: string) {
-  const d = await db(), h = sha256(token);
-  if (!(await d.query(`select 1 from gs.admin_invites where ${OPEN}`, [h])).length) return null;
-  await d.query(`update gs.admin_invites set totp_sealed = coalesce(totp_sealed, $2) where ${OPEN}`, [h, await seal(new Secret({ size: 20 }).base32)]);
-  const [i] = await d.query(`select email, totp_sealed from gs.admin_invites where ${OPEN}`, [h]);
-  if (!i) return null;
-  const secret = await unseal(i.totp_sealed);
-  return { email: i.email as string, secret, uri: new TOTP({ issuer: 'GatoSena', label: i.email, secret: Secret.fromBase32(secret) }).toString() };
+  const [i] = await (await db()).query<{ email: string }>(`select email from gs.admin_invites where ${OPEN}`, [sha256(token)]);
+  return i ?? null;
 }
 
-export async function acceptInvite(ip: string, token: string, password: string, code: string) {
+export async function acceptInvite(ip: string, token: string, password: string) {
   await limitIp('convite', ip, 10, 900);
   if (password.length < 14) throw new Error('Use uma senha com 14 ou mais caracteres.');
-  const i = await readInvite(token);
-  if (!i) throw new Error('Este convite não vale mais.');
-  if (!/^\d{6}$/.test(code) || new TOTP({ secret: Secret.fromBase32(i.secret) }).validate({ token: code, window: 1 }) === null) throw new Error('O código do autenticador não confere.');
+  if (!(await readInvite(token))) throw new Error('Este convite não vale mais.');
   const hash = await hashPassword(password);
   await (await db()).tx(async (q) => {
-    const [used] = await q.query(`update gs.admin_invites set used_at = now() where ${OPEN} returning email, totp_sealed`, [sha256(token)]);
+    const [used] = await q.query(`update gs.admin_invites set used_at = now() where ${OPEN} returning email`, [sha256(token)]);
     if (!used) throw new Error('Este convite não vale mais.');
     // Quem já tem conta não a perde por um convite: a redefinição continua só na linha de comando.
-    const made = await q.query('insert into gs.admins (id, email, password_hash, totp_sealed) values ($1,$2,$3,$4) on conflict (email) do nothing returning id', [randomUUID(), used.email, hash, used.totp_sealed]);
+    const made = await q.query('insert into gs.admins (id, email, password_hash) values ($1,$2,$3) on conflict (email) do nothing returning id', [randomUUID(), used.email, hash]);
     if (!made.length) throw new Error('Já existe um acesso para este e-mail.');
-    await q.query('update gs.admin_invites set totp_sealed = null where token_hash = $1', [sha256(token)]);
     await audit(q, used.email, 'admin_criado', { reason: 'convite aceito' });
   });
 }

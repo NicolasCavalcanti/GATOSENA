@@ -9,7 +9,6 @@
 | isbot | 5.2.10 | Unlicense | Produção |
 | jose | 6.3.1 | MIT | Produção |
 | opentype.js | 2.0.2 | MIT | Produção |
-| otpauth | 9.6.0 | MIT | Produção |
 | pg | 8.23.1 | MIT | Produção |
 | @astrojs/check | 0.9.12 | MIT | Desenvolvimento |
 | @axe-core/playwright | 4.14.1 | MPL-2.0 | Desenvolvimento |

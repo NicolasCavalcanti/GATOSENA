@@ -14,16 +14,16 @@ export const POST: APIRoute = async (c) => {
   const f = (n: string) => { const v = form.get(n); return typeof v === 'string' ? v : ''; };
   const action = f('acao');
   if (action === 'entrar') {
-    try { if (await login(c.cookies, clientIp(c), f('email'), f('senha'), f('codigo').replace(/\s/g, ''))) return back('/admin'); } catch { return back('/admin/entrar', 'erro', 'Muitas tentativas. Aguarde alguns minutos.'); }
+    try { if (await login(c.cookies, clientIp(c), f('email'), f('senha'))) return back('/admin'); } catch { return back('/admin/entrar', 'erro', 'Muitas tentativas. Aguarde alguns minutos.'); }
     return back('/admin/entrar', 'erro', 'Dados de acesso inválidos.');
   }
   if (action === 'aceitar_convite') {
     const t = f('convite');
-    try { await acceptInvite(clientIp(c), t, f('senha'), f('codigo').replace(/\s/g, '')); } catch (e) {
+    try { await acceptInvite(clientIp(c), t, f('senha')); } catch (e) {
       const msg = e instanceof ApiError ? 'Muitas tentativas. Aguarde alguns minutos.' : (e as Error).message.slice(0, 200);
       return new Response(null, { status: 303, headers: { location: `/admin/convite?t=${encodeURIComponent(t)}&erro=${encodeURIComponent(msg)}`, 'cache-control': 'private, no-store' } });
     }
-    return back('/admin/entrar', 'ok', 'Acesso criado. Entre com o e-mail do convite, a senha e o código atual do autenticador.');
+    return back('/admin/entrar', 'ok', 'Acesso criado. Entre com o e-mail do convite e a senha.');
   }
   const admin = await currentAdmin(c.cookies);
   if (!admin) return back('/admin/entrar');
