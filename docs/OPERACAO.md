@@ -37,8 +37,10 @@ Uma tarefa no Claude roda depois dos sorteios (terça e quinta às 23h17, doming
 2. Procure o resultado em **dois veículos independentes** que publiquem os números da CAIXA. Dezenas, data, ganhadores e valores de quina e quadra, e data e horário do próximo concurso precisam ser iguais nos dois. Estimativa e acumulado podem faltar, mas não divergir. Na dúvida, não grave.
 3. Grave com `select gs.registrar_resultado('{...}'::jsonb)`: `numero`, `data`, `dezenas`, `via` (nomes dos veículos, mostrados no site), `links`, `arrecadacao`, `rateio` (`quina_ganhadores`, `quina_valor`, `quadra_ganhadores`, `quadra_valor`), `proxima_data`, `proxima_hora`, `estimativa`, `acumulado`. A função recusa concurso fora de ordem, data diferente da cadastrada e resultado diferente do gravado.
 4. Datas e horários mudam em feriados: use os publicados, nunca o calendário padrão.
-5. Rode `motor/calcular.py` com `MOTOR_SITE_URL`, `MOTOR_TOKEN` e `MKL_CBWR=COMPATIBLE`, a menos que o GitHub Actions já tenha calculado. Sem o token no ambiente, gere outro, atualize a variável na Netlify e publique de novo.
+5. Rode `motor/calcular.py` com `MOTOR_SITE_URL`, `MOTOR_TOKEN` e `MKL_CBWR=COMPATIBLE`, a menos que o GitHub Actions já tenha calculado. Sem o token no ambiente, crie uma credencial temporária, sem publicar o site: gere 32 bytes aleatórios, use o valor em `MOTOR_TOKEN` e grave só o SHA-256 dele em `gs.settings`, com a chave `motor_token` e o valor `{"sha256": "...", "expiresAt": "..."}`, com validade de um dia.
 6. Confira a página inicial e uma geração. Se algo falhar depois das novas tentativas, peça a Nico para colar a resposta oficial no painel.
+
+A tarefa grava no banco e usa a API do site, então não precisa de publicação. Se a Netlify pausar o site, o resultado é gravado, mas o cálculo do concurso seguinte espera o site voltar.
 
 Entre o sorteio e a gravação, o site não gera combinações, porque ainda não há previsão para o concurso seguinte.
 

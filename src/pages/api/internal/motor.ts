@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { safeEqual } from '../../../lib/crypto';
+import { safeEqual, sha256 } from '../../../lib/crypto';
 import { db } from '../../../lib/db';
 import { bootstrapResults, engineTask, recordPredictions, recordRun, recordScores } from '../../../lib/engine/predictions';
 import { env } from '../../../lib/env';
@@ -7,16 +7,20 @@ import { importHistory } from '../../../lib/history';
 import { ApiError } from '../../../lib/errors';
 import { api, errorResponse, json } from '../../../lib/http';
 
-const allowed = (r: Request) => {
+/** Vale o MOTOR_TOKEN da hospedagem ou uma credencial temporária, gravada no banco só como hash. Ela evita publicar o site quando o token se perde. */
+const allowed = async (r: Request) => {
   const t = r.headers.get('authorization')?.replace(/^Bearer /, '');
-  return !!env.motorToken && !!t && safeEqual(t, env.motorToken);
+  if (!t) return false;
+  if (env.motorToken && safeEqual(t, env.motorToken)) return true;
+  return (await (await db()).query(
+    `select 1 from gs.settings where key = 'motor_token' and value->>'sha256' = $1 and (value->>'expiresAt')::timestamptz > now()`, [sha256(t)])).length > 0;
 };
 const deny = () => errorResponse(new ApiError('NOT_FOUND'), 'motor');
 
 /** Canal do processo do motor: entrega a tarefa atual e recebe previsões, acertos e o relato da rodada. */
-export const GET = api(async ({ request }) => (allowed(request) ? json(await engineTask()) : deny()));
+export const GET = api(async ({ request }) => ((await allowed(request)) ? json(await engineTask()) : deny()));
 export const POST: APIRoute = async ({ request }) => {
-  if (!allowed(request)) return deny();
+  if (!(await allowed(request).catch(() => false))) return deny();
   try {
     const raw = await request.text();
     if (raw.length > 5_000_000) throw new Error('lote grande demais');
