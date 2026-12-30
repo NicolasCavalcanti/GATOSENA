@@ -42,7 +42,7 @@ function showFail(message: string, again: (() => void) | null) {
   failText.textContent = message; fail.hidden = false; retry.hidden = !again; onRetry = again ?? (() => {});
 }
 const clearErrors = () => { fail.hidden = true; countHelp.hidden = true; count.removeAttribute('aria-invalid'); date.removeAttribute('aria-invalid'); dateHelp.classList.remove('erro'); syncHelp(); };
-const syncHelp = () => { const d = draws.find((x) => x.id === date.value); if (d) dateHelp.textContent = `Concurso ${d.number}`; };
+const syncHelp = () => { const d = draws.find((x) => x.id === date.value); if (d) dateHelp.textContent = `Concurso ${d.number}`; const box = document.getElementById('premio'); if (box) box.hidden = !!date.value && box.dataset.draw !== date.value; };
 let doneTimer = 0;
 /** Completa a barra do botão sem segurar o resultado, que aparece na hora. */
 function done() { button.classList.add('concluido'); clearTimeout(doneTimer); doneTimer = window.setTimeout(() => button.classList.remove('concluido'), 600); }
