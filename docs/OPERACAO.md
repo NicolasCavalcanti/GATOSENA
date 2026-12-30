@@ -12,7 +12,7 @@
 
 Ambientes que não são de produção ficam bloqueados para buscadores.
 
-**Créditos da Netlify.** Cada publicação em produção gasta 15 créditos, e o plano grátis tem 300 por mês, sem recarga. Junte as mudanças em uma publicação só e teste antes em ambiente local. Em 30/12/2026 os créditos acabaram, e a Netlify recusou a publicação com “Skipped due to account credit usage exceeded”. Pela [regra dela](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/), o site também sai do ar quando os créditos terminam, até o ciclo seguinte ou a troca de plano.
+**Créditos da Netlify.** Cada publicação em produção gasta 15 créditos. O plano grátis tem 300 por mês, sem recarga, e o Personal, em uso desde 30/12/2026, tem 1.000. Junte as mudanças em uma publicação só e teste antes em ambiente local. Quando os créditos terminam, a Netlify recusa a publicação com “Skipped due to account credit usage exceeded” e, pela [regra dela](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/), tira o site do ar até o ciclo seguinte ou a troca de plano. Publique a partir de uma cópia limpa do commit (`git archive <commit> | tar -x -C <pasta>`): o arquivo `.git` de um `git worktree` faz a montagem falhar.
 
 ## Google Analytics
 
@@ -20,7 +20,8 @@ Pedido do dono do projeto em 30/12/2026. O contêiner `GTM-NDC3T4Z9` do Tag Mana
 
 - **Só depois do “Aceitar”.** Antes da escolha, nada do Google é carregado (seção 18.1 e CA31 do requisito). Por isso, o Analytics mostra menos visitas do que o site recebe. O uso para anúncios fica sempre negado. Quem retira o aceite para de ser medido e fica sem os cookies `_ga`.
 - **O que é enviado.** Páginas vistas, rolagem e cliques para fora, que o Analytics coleta sozinho, e os eventos de `CLIENT_EVENTS` (`src/lib/metrics.ts`), como `simulation_succeeded` e `copy_numbers_succeeded`. Os números da combinação e o código dos links compartilhados não são enviados.
-- **Como conferir.** Abra o site, clique em “Aceitar” e veja Relatórios > Tempo real no Analytics. No [Tag Assistant](https://tagassistant.google.com), conecte o endereço do site e clique em “Aceitar” na janela que abrir.
+- **Como conferir.** Abra o site, clique em “Aceitar” e veja Relatórios > Tempo real no Analytics. No [Tag Assistant](https://tagassistant.google.com), conecte o endereço do site e clique em “Aceitar” na janela que abrir. O “Testar instalação” do Analytics só tem como achar a tag em um navegador que já aceitou os cookies do site. Se ele não achar, vale o Tempo real.
+- **No ar desde 30/12/2026, 17:42 UTC.** Conferido em www.gatosena.com.br: nenhum pedido ao Google sem escolha ou com recusa; com o aceite, a tag carrega e envia `page_view` e `simulation_succeeded` para `G-RTJ7WQ3PDG`, com os usos para anúncios negados.
 - **Outras tags no Tag Manager.** A política de segurança em `src/middleware.ts` libera só o Google Analytics. HTML personalizado e outros fornecedores são bloqueados. Para incluir um, libere o endereço, atualize Privacidade e Cookies e peça a escolha de novo.
 
 ## Rotina dos concursos
