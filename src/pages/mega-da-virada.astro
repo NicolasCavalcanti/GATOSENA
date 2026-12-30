@@ -1,0 +1,47 @@
+---
+import Page from '../layouts/Page.astro';
+import { peekNextDraw } from '../lib/draws';
+import { editions } from '../lib/frequency';
+import { BET_PRICE, isVirada, ODDS } from '../lib/seo';
+import { brDate, spTime } from '../lib/time';
+const [next, past] = await Promise.all([peekNextDraw().catch(() => null), editions().catch(() => null)]);
+const nf = new Intl.NumberFormat('pt-BR');
+const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+const open = next && isVirada(next.date) ? next : null;
+const count = new Map<string, number>();
+for (const e of past ?? []) for (const n of e.numbers) count.set(n, (count.get(n) ?? 0) + 1);
+const top = Math.max(0, ...count.values()), leaders = [...count].filter(([, c]) => c === top).map(([n]) => n).sort();
+---
+<Page title="Mega da Virada: preços, chances e resultados | GatoSena" h1="Mega da Virada" name="Mega da Virada" path="/mega-da-virada" ttl={past ? 600 : 60} description="Entenda como funciona a Mega da Virada, quanto custa jogar de 6 a 20 dezenas, qual é a chance de acertar e quais números já saíram em cada edição.">
+  <p>A Mega da Virada é o concurso especial de fim de ano da Mega-Sena. O jogo é o mesmo: você marca de 6 a 20 números, e 6 são sorteados entre 60. O que muda é o prêmio, que não acumula.</p>
+  {open && <p>O próximo concurso é a Mega da Virada: <strong>concurso {open.number}</strong>, <time datetime={open.scheduled_at!.toISOString()}>{brDate(open.date)} às {spTime(open.scheduled_at!)}</time>, no horário de Brasília. O prazo para apostar é definido pela CAIXA e termina antes do sorteio.</p>}
+  <p><a class="botao" href="/#simulador">{open ? 'Gerar números para a Mega da Virada' : 'Gerar números para o próximo concurso'}</a></p>
+  <h2>O que muda em relação a um concurso comum</h2>
+  <ul>
+    <li><strong>Não acumula.</strong> Se ninguém acertar os seis números, o prêmio principal vai para quem acertou cinco. Se ninguém acertar cinco, vai para quem acertou quatro.</li>
+    <li><strong>A chance é a mesma.</strong> Um jogo de seis dezenas tem 1 chance em {nf.format(ODDS[0]!.oneIn)} de acertar a sena, como em qualquer concurso.</li>
+    <li><strong>O prêmio pode ser dividido.</strong> Quando há mais de um ganhador, o valor é repartido entre eles.</li>
+  </ul>
+  <h2>Quanto custa jogar</h2>
+  <p>Seis dezenas custam {brl.format(BET_PRICE.brl)}. O preço sobe rápido porque cada dezena a mais forma vários jogos de seis ao mesmo tempo.</p>
+  <table class="precos">
+    <caption>Preços conferidos em {brDate(BET_PRICE.checked)}; confirme na CAIXA antes de apostar.</caption>
+    <thead><tr><th scope="col">Dezenas</th><th scope="col">Preço</th><th scope="col">Chance da sena</th></tr></thead>
+    <tbody>{ODDS.slice(0, 5).map((o) => <tr><td>{o.n}</td><td>{brl.format(o.games * BET_PRICE.brl)}</td><td>1 em {nf.format(o.oneIn)}</td></tr>)}</tbody>
+  </table>
+  <p>Veja a <a href="/#chances">tabela completa, até 20 dezenas</a>.</p>
+  <h2>Resultados da Mega da Virada</h2>
+  {past?.length ? (
+    <>
+      <p>{leaders.length > 1 ? `As dezenas que mais saíram na Virada foram ${leaders.slice(0, -1).join(', ')} e ${leaders.at(-1)}` : `A dezena que mais saiu na Virada foi a ${leaders[0]}`}, em {top} {past.length === 1 ? 'edição' : `das ${past.length} edições`}{leaders.length > 1 && ' cada uma'}. Isso não muda a chance de nenhuma dezena no próximo sorteio.</p>
+      <table class="precos">
+        <caption>Números sorteados em cada edição, da mais recente para a primeira</caption>
+        <thead><tr><th scope="col">Edição</th><th scope="col">Concurso</th><th scope="col">Números</th></tr></thead>
+        <tbody>{past.map((e) => <tr><td>{e.year}</td><td>{e.number}</td><td>{e.numbers.join(' ')}</td></tr>)}</tbody>
+      </table>
+    </>
+  ) : <p>Os resultados estão indisponíveis agora. Tente de novo em alguns minutos.</p>}
+  <p>Veja também os <a href="/numeros-mais-sorteados">números mais sorteados em todos os concursos da Mega-Sena</a>.</p>
+  <h2>Jogue com calma</h2>
+  <p>O GatoSena só gera a combinação. Ele não registra apostas e não tem vínculo com a CAIXA. Apostas são para maiores de 18 anos: defina um valor que caiba no seu orçamento e desconfie de quem promete acerto.</p>
+</Page>

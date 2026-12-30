@@ -7,7 +7,8 @@ export const HOME_DESCRIPTION = 'Escolha a data do sorteio e a quantidade de dez
 
 /** Páginas públicas indexáveis. É a única lista usada pelo sitemap. */
 export const INDEXABLE = [
-  { path: '/', file: 'index' }, { path: '/sobre', file: 'sobre' }, { path: '/contato', file: 'contato' },
+  { path: '/', file: 'index' }, { path: '/mega-da-virada', file: 'mega-da-virada' }, { path: '/numeros-mais-sorteados', file: 'numeros-mais-sorteados' },
+  { path: '/sobre', file: 'sobre' }, { path: '/contato', file: 'contato' },
   { path: '/termos', file: 'termos' }, { path: '/privacidade', file: 'privacidade' }, { path: '/cookies', file: 'cookies' },
 ] as const;
 /** Data da última mudança relevante de conteúdo. Atualize ao editar os textos. */

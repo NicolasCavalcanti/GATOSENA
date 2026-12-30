@@ -9,6 +9,7 @@ import { applySupportEvent } from '../../src/lib/support';
 import { login } from '../../src/lib/admin';
 import { seal, unseal } from '../../src/lib/crypto';
 import { ODDS } from '../../src/lib/seo';
+import { editions, frequencies } from '../../src/lib/frequency';
 import { spInstant } from '../../src/lib/time';
 import { POST as admin } from '../../src/pages/api/admin/index';
 import { POST as cron } from '../../src/pages/api/internal/cron';
@@ -122,4 +123,12 @@ test('apoio só é contado uma vez e o estorno prevalece', async () => {
 });
 test('probabilidades conferem com a tabela oficial', () => {
   expect(Object.fromEntries(ODDS.map((o) => [o.n, o.oneIn]))).toMatchObject({ 6: 50063860, 7: 7151980, 8: 1787995, 9: 595998, 10: 238399, 15: 10003, 20: 1292 });
+});
+test('conta as dezenas sorteadas e separa as edições da Virada', async () => {
+  expect(await frequencies()).toBeNull(); expect(await editions()).toEqual([]);
+  const add = (n: number, date: string, numbers: number[], source = 'admin') => d.query(`insert into gs.draws (number, date, status, numbers, source, confirmed_at) values ($1,$2,'drawn',$3,$4,now())`, [n, date, numbers, source]);
+  await add(1035, '2008-12-31', [1, 11, 26, 51, 59, 60]); await add(2810, '2024-12-31', [57, 1, 17, 19, 29, 50]); await add(2955, '2026-01-01', [9, 13, 21, 32, 33, 59]); await add(2956, '2026-01-03', [1, 2, 3, 4, 5, 6]);
+  const f = (await frequencies())!; expect(f).toMatchObject({ draws: 4, last: { number: 2956, date: '2026-01-03' } }); expect(f.numbers).toHaveLength(60);
+  expect(f.numbers[0]).toEqual({ n: 1, times: 3, last: 2956, absent: 0 }); expect(f.numbers[58]).toEqual({ n: 59, times: 2, last: 2955, absent: 1 }); expect(f.numbers[59]).toMatchObject({ times: 1, absent: 3 }); expect(f.numbers[6]).toEqual({ n: 7, times: 0, last: 0, absent: 4 });
+  expect((await editions()).map((e) => [e.year, e.number, e.numbers[0]])).toEqual([[2025, 2955, '09'], [2024, 2810, '01']]);
 });

@@ -91,7 +91,7 @@ test('jornada completa pelo teclado', async ({ page }) => {
   await page.keyboard.press('Tab'); await expect(page.locator('#copiar')).toBeFocused();
 });
 
-for (const path of ['/', '/sobre', '/contato', '/termos', '/privacidade', '/cookies', '/apoio', '/admin/entrar', '/nao-existe']) test(`acessibilidade e SEO: ${path}`, async ({ page }) => {
+for (const path of ['/', '/mega-da-virada', '/numeros-mais-sorteados', '/sobre', '/contato', '/termos', '/privacidade', '/cookies', '/apoio', '/admin/entrar', '/nao-existe']) test(`acessibilidade e SEO: ${path}`, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); const res = await page.goto(path); expect(res!.status()).toBe(path === '/nao-existe' ? 404 : 200);
   if (path === '/') { await expect(page.locator('#gerar')).toBeEnabled(); await generate(page, 20); await page.click('#abrir-opcoes'); }
   const r = await new AxeBuilder({ page: page as any }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();

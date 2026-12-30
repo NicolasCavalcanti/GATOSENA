@@ -1,0 +1,42 @@
+---
+import Page from '../layouts/Page.astro';
+import { frequencies } from '../lib/frequency';
+import { pad } from '../lib/numbers';
+import { brDate } from '../lib/time';
+const f = await frequencies().catch(() => null);
+const nf = new Intl.NumberFormat('pt-BR');
+const most = f ? [...f.numbers].sort((a, b) => b.times - a.times || a.n - b.n).slice(0, 10) : [];
+const least = f ? [...f.numbers].sort((a, b) => a.times - b.times || a.n - b.n).slice(0, 10) : [];
+const late = f ? [...f.numbers].sort((a, b) => b.absent - a.absent || a.n - b.n).slice(0, 10) : [];
+const average = f ? nf.format(Math.round(f.draws / 10)) : '';
+---
+<Page title="Números mais sorteados da Mega-Sena | GatoSena" h1="Números mais sorteados da Mega-Sena" name="Números mais sorteados" path="/numeros-mais-sorteados" ttl={f ? 3600 : 60} description="Veja quantas vezes cada dezena de 01 a 60 saiu na Mega-Sena, quais saíram mais, quais saíram menos e há quantos concursos cada uma não aparece.">
+  {f ? (
+    <>
+      <p>A dezena que mais saiu na Mega-Sena é a <strong>{pad(most[0]!.n)}</strong>, com {nf.format(most[0]!.times)} sorteios. A conta reúne {nf.format(f.draws)} concursos, até o {f.last.number}, de {brDate(f.last.date)}.</p>
+      <h2>As 10 dezenas mais sorteadas</h2>
+      <ol class="ranking">{most.map((x) => <li><strong>{pad(x.n)}</strong> <span>{nf.format(x.times)} vezes</span></li>)}</ol>
+      <h2>As 10 dezenas menos sorteadas</h2>
+      <ol class="ranking">{least.map((x) => <li><strong>{pad(x.n)}</strong> <span>{nf.format(x.times)} vezes</span></li>)}</ol>
+      <h2>As 10 dezenas mais atrasadas</h2>
+      <p>São as que estão há mais concursos sem sair.</p>
+      <ol class="ranking">{late.map((x) => <li><strong>{pad(x.n)}</strong> <span>{nf.format(x.absent)} {x.absent === 1 ? 'concurso' : 'concursos'}</span></li>)}</ol>
+    </>
+  ) : <p>O histórico está indisponível agora. Tente de novo em alguns minutos.</p>}
+  <h2>Isso ajuda a acertar?</h2>
+  <p>Não. Cada sorteio é independente, e as bolinhas não guardam memória dos anteriores. Uma dezena que saiu muito, ou que está atrasada, tem a mesma chance das outras no próximo concurso.</p>
+  {f && <p>Se todas saíssem na mesma quantidade, cada uma teria perto de {average} sorteios. Diferenças para mais e para menos são esperadas em qualquer sorteio ao acaso.</p>}
+  <p>Use a lista por curiosidade. Para montar um jogo de 6 a 20 dezenas, use o simulador.</p>
+  <p><a class="botao" href="/#simulador">Gerar minha combinação</a></p>
+  {f && (
+    <>
+      <h2>Todas as dezenas, de 01 a 60</h2>
+      <table class="precos">
+        <caption>Quantas vezes cada dezena saiu até o concurso {f.last.number}</caption>
+        <thead><tr><th scope="col">Dezena</th><th scope="col">Vezes</th><th scope="col">Último concurso</th><th scope="col">Concursos sem sair</th></tr></thead>
+        <tbody>{f.numbers.map((x) => <tr><td>{pad(x.n)}</td><td>{nf.format(x.times)}</td><td>{x.last || 'nenhum'}</td><td>{nf.format(x.absent)}</td></tr>)}</tbody>
+      </table>
+    </>
+  )}
+  <p>Veja também os <a href="/mega-da-virada">resultados da Mega da Virada</a>.</p>
+</Page>
