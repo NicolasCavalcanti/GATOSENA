@@ -54,5 +54,7 @@ export function clientIp(c: APIContext) {
   if (n) return n as string;
   try { return c.clientAddress; } catch { return 'desconhecido'; }
 }
+/** País informado pela hospedagem, como BR. Fora da Netlify não existe. */
+export const clientCountry = (c: APIContext) => (c.locals as any).netlify?.context?.geo?.country?.code as string | undefined;
 export const png = (b: Uint8Array, headers: Record<string, string>, filename?: string) =>
   new Response(b as any, { headers: { 'content-type': 'image/png', 'content-length': String(b.byteLength), ...(filename ? { 'content-disposition': `inline; filename="${filename}"` } : {}), ...headers } });

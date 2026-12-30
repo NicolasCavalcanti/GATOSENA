@@ -28,6 +28,7 @@ const when = (v: Date | null) => (v ? `${brDate(spDate(v))} ${spTime(v)}` : 'nun
 const ok = Astro.url.searchParams.get('ok'), erro = Astro.url.searchParams.get('erro');
 const m = Object.fromEntries(metrics.map((x) => [x.event, x.mes ?? 0]));
 const rate = (a: string, b: string) => (m[b] ? `${Math.round((100 * (m[a] ?? 0)) / m[b])}% (${m[a] ?? 0} de ${m[b]})` : 'sem dados');
+const share = (a: string, b: string) => { const x = m[a] ?? 0, t = x + (m[b] ?? 0); return t ? `${Math.round((100 * x) / t)}% (${x} de ${t})` : 'sem dados'; };
 const LABEL: Record<string, string> = { simulation_enabled: 'Geração', sharing_enabled: 'Compartilhamento', support_enabled: 'Apoio', ads_enabled: 'Anúncios', manual_confirmation_long: 'Confirmação manual vale até o sorteio' };
 ---
 <Base title="Administração | GatoSena" description="Área restrita." path="/admin" noindex bare>
@@ -80,7 +81,7 @@ const LABEL: Record<string, string> = { simulation_enabled: 'Geração', sharing
     </section>
 
     <section class="cartao"><h2>Métricas dos últimos 30 dias</h2>
-      <ul><li>Intenção de compartilhar: {rate('share_options_opened', 'simulation_succeeded')}</li><li>Cards baixados por resultado: {rate('card_download_initiated', 'simulation_succeeded')}</li><li>Conversão de quem recebeu um link: {rate('referred_simulation_completed', 'referral_landing')}</li></ul>
+      <ul><li>Resultados vistos no Brasil: {share('audience_brazil', 'audience_abroad')}</li><li>Intenção de compartilhar: {rate('share_options_opened', 'simulation_succeeded')}</li><li>Cards baixados por resultado: {rate('card_download_initiated', 'simulation_succeeded')}</li><li>Conversão de quem recebeu um link: {rate('referred_simulation_completed', 'referral_landing')}</li></ul>
       <p>Eventos do navegador só existem para quem aceitou métricas. As taxas acima usam apenas esse grupo. Solicitações, links, imagens e falhas são contados no servidor para todos.</p>
       <div class="rolar" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Evento</th><th>Hoje</th><th>7 dias</th><th>30 dias</th></tr></thead><tbody>{metrics.map((x) => <tr><td>{x.event}</td><td>{x.hoje ?? 0}</td><td>{x.semana ?? 0}</td><td>{x.mes ?? 0}</td></tr>)}</tbody></table></div>
       <h3>Apoio confirmado pelo prestador</h3>{money.length ? <ul>{money.map((x) => <li>{x.currency} {(x.total / 100).toFixed(2)}, {x.n} registros, {x.status}</li>)}</ul> : <p>Nenhum registro.</p>}

@@ -46,13 +46,13 @@ export class Jar {
 }
 let ip = 0;
 /** Chama uma rota da API como o Astro faria. */
-export async function hit(route: any, o: { method?: string; path?: string; params?: Record<string, string>; jar?: Jar; body?: unknown; raw?: string; headers?: Record<string, string>; origin?: string | null; ip?: string } = {}) {
+export async function hit(route: any, o: { method?: string; path?: string; params?: Record<string, string>; jar?: Jar; body?: unknown; raw?: string; headers?: Record<string, string>; origin?: string | null; ip?: string; locals?: object } = {}) {
   const method = o.method ?? 'GET', headers = new Headers(o.headers);
   if (method !== 'GET' && o.origin !== null) headers.set('origin', o.origin ?? ORIGIN);
   const body = o.raw ?? (o.body === undefined ? undefined : JSON.stringify(o.body));
   if (body !== undefined && !headers.has('content-type')) headers.set('content-type', 'application/json');
   const url = new URL(o.path ?? '/', ORIGIN);
-  const res: Response = await route({ request: new Request(url, { method, headers, body }), url, params: o.params ?? {}, cookies: o.jar ?? new Jar(), locals: {}, clientAddress: o.ip ?? `10.0.0.${ip++ % 250}` });
+  const res: Response = await route({ request: new Request(url, { method, headers, body }), url, params: o.params ?? {}, cookies: o.jar ?? new Jar(), locals: o.locals ?? {}, clientAddress: o.ip ?? `10.0.0.${ip++ % 250}` });
   const json = res.headers.get('content-type')?.includes('json') ? await res.clone().json() : null;
   return { res, status: res.status, json };
 }

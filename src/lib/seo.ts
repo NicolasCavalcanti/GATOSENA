@@ -11,7 +11,7 @@ export const INDEXABLE = [
   { path: '/termos', file: 'termos' }, { path: '/privacidade', file: 'privacidade' }, { path: '/cookies', file: 'cookies' },
 ] as const;
 /** Data da última mudança relevante de conteúdo. Atualize ao editar os textos. */
-export const CONTENT_UPDATED = '2026-12-29';
+export const CONTENT_UPDATED = '2026-12-30';
 
 const id = (x: string) => `${env.siteUrl}/#${x}`;
 export const organization = () => ({
@@ -38,9 +38,17 @@ export const breadcrumb = (name: string, path: string) => ({
   itemListElement: [{ '@type': 'ListItem', position: 1, name: BRAND, item: `${env.siteUrl}/` }, { '@type': 'ListItem', position: 2, name, item: env.siteUrl + path }],
 });
 
+/** Preço oficial da aposta simples, em reais. Confira na CAIXA e atualize a data quando mudar. */
+export const BET_PRICE = { brl: 6, checked: '2026-12-30' };
+/** O concurso de 31/12 ou 01/01 é a Mega da Virada: não há concurso regular nessas datas. */
+export const isVirada = (date: string) => /-(12-31|01-01)$/.test(date);
+
 export const FAQ = [
   { q: 'Como usar o GatoSena?', a: 'Escolha a data do sorteio e a quantidade de dezenas. Toque em “Gerar minha combinação” para ver e copiar os números.' },
   { q: 'O GatoSena registra uma aposta?', a: 'Não. O site gera uma simulação. A combinação exibida não é um bilhete nem um comprovante de aposta.' },
+  { q: 'O gerador aumenta a chance de ganhar na Mega-Sena?', a: 'Não. Toda combinação de seis dezenas tem a mesma chance: 1 em 50.063.860. O GatoSena ajuda você a montar o jogo, sem mudar a probabilidade.' },
+  { q: 'Quantos números posso marcar na Mega-Sena?', a: 'De 6 a 20 números, entre 1 e 60. Quanto mais números, mais caro fica o jogo na lotérica, porque ele reúne mais grupos de seis dezenas.' },
+  { q: 'Posso usar o GatoSena para a Mega da Virada?', a: 'Sim, quando o concurso aparecer na lista de datas. A Mega da Virada também sorteia 6 números entre 60 e aceita de 6 a 20 dezenas.' },
   { q: 'O que mostram os resultados históricos?', a: 'Mostram quantas seleções do estudo coincidiram com quatro, cinco ou seis números nos concursos avaliados, com período e amostra informados. Não são uma previsão do próximo resultado.' },
   { q: 'Por que o histórico pode estar indisponível?', a: 'O resumo só é exibido quando existe uma avaliação validada para a quantidade de dezenas e a configuração utilizadas.' },
   { q: 'Por que posso receber os mesmos números ao repetir?', a: 'A mesma configuração preserva a combinação calculada. Copiar, baixar ou compartilhar também mantém os números que você viu.' },

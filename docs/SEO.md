@@ -18,6 +18,19 @@
 4. Conferir a prévia de um link real no WhatsApp e no Facebook.
 5. Usar o mesmo nome, imagem e endereço nos perfis sociais.
 
+## Acessos de fora do Brasil
+
+O gráfico de países da Netlify conta requisições, não pessoas. A rotina agendada, os testes e os robôs saem de servidores nos Estados Unidos e aparecem ali. Para saber de onde vêm as pessoas, use:
+
+- **Search Console, Desempenho, Países:** cliques vindos do Google.
+- **`/admin`, “Resultados vistos no Brasil”:** resultados exibidos a quem aceitou métricas, sem robôs conhecidos.
+
+Não bloqueie os Estados Unidos: o Googlebot rastreia, por padrão, com endereços de lá, e o site sairia da busca.
+
+## Manter atualizado
+
+O preço da aposta simples fica em `BET_PRICE`, em `src/lib/seo.ts`. Quando a CAIXA mudar o valor, atualize o preço e a data da conferência.
+
 ## Acompanhar
 
 No Search Console, observe as consultas com “gerador de números da mega-sena” e “simulador da mega-sena”, a taxa de cliques e os Core Web Vitals. Em `/admin`, observe a intenção de compartilhar e a conversão de quem recebe um link. Atualize `CONTENT_UPDATED` em `src/lib/seo.ts` quando o texto mudar de verdade.

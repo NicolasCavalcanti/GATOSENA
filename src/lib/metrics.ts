@@ -5,7 +5,7 @@ import { spDate } from './time';
 export const CLIENT_EVENTS = ['simulation_succeeded', 'copy_numbers_succeeded', 'share_options_opened', 'share_handoff',
   'whatsapp_open_requested', 'card_download_initiated', 'referral_landing', 'referred_simulation_completed'] as const;
 export type ClientEvent = (typeof CLIENT_EVENTS)[number];
-type ServerEvent = 'simulation_requested' | 'public_link_created' | 'card_rendered' | 'support_confirmed' | 'simulation_failed';
+type ServerEvent = 'simulation_requested' | 'public_link_created' | 'card_rendered' | 'support_confirmed' | 'simulation_failed' | 'audience_brazil' | 'audience_abroad';
 
 /** Contagem diária agregada, sem identificadores. */
 export async function track(event: ClientEvent | ServerEvent, dim = '') {
