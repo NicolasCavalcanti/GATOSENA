@@ -2,7 +2,7 @@
 import '../styles/global.css';
 import Consent from '../components/Consent.astro';
 import { env } from '../lib/env';
-import { BRAND, DESCRIPTOR, TAGLINE } from '../lib/seo';
+import { ADSENSE_ACCOUNT, BRAND, DESCRIPTOR, TAGLINE } from '../lib/seo';
 interface Props {
   title: string; description: string; path: string; noindex?: boolean; jsonLd?: object[];
   ogTitle?: string; ogImage?: string; ogAlt?: string; bare?: boolean;
@@ -44,6 +44,7 @@ const google = env.googleVerification, bing = env.bingVerification;
     <meta name="twitter:card" content="summary_large_image" />
     {google && <meta name="google-site-verification" content={google} />}
     {bing && <meta name="msvalidate.01" content={bing} />}
+    {!noindex && <meta name="google-adsense-account" content={ADSENSE_ACCOUNT} />}
     {jsonLd.length > 0 && <script is:inline type="application/ld+json" set:html={ld} />}
   </head>
   <body>

@@ -107,12 +107,12 @@ export const ACTIONS: Record<string, Action> = {
     return `Consenso de ${size} dezenas com ${candidates} candidatos por modelo. Será calculado na próxima rodada do motor.`;
   },
 
-  async importar_historico(f, actor) { await (await db()).tx((q) => importHistory(q, parse(f('json')), actor)); return 'Histórico conferido e importado. Falta publicar.'; },
-  async publicar_historico(f, actor) { await (await db()).tx((q) => publishHistory(q, f('id'), actor)); return 'Histórico publicado.'; },
+  async importar_historico(f, actor) { await (await db()).tx((q) => importHistory(q, parse(f('json')), actor)); return 'Avaliação conferida e importada. Falta torná-la vigente.'; },
+  async publicar_historico(f, actor) { await (await db()).tx((q) => publishHistory(q, f('id'), actor)); return 'Avaliação vigente alterada.'; },
   async despublicar_historico(f, actor) {
     const reason = need(f('motivo'), 'o motivo');
     await (await db()).tx(async (q) => { await q.query('update gs.history_snapshots set published = false where id = $1', [f('id')]); await audit(q, actor, 'historico_despublicado', { target: f('id'), reason }); });
-    return 'Histórico retirado.';
+    return 'Avaliação retirada.';
   },
 
   async alterar_chave(f, actor) {

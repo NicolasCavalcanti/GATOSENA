@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sha256 } from '../crypto';
 import { db, type Queryable } from '../db';
 import { snapshotBefore } from '../draws';
+import { matchDistribution } from '../history';
 import { COUNTS, normalizeNumbers } from '../numbers';
 import { audit } from '../settings';
 import type { OfficialResult } from '../source/types';
@@ -75,6 +76,11 @@ export async function recordPredictions(body: any) {
       if (req.contest !== now.number || req.draw_date !== now.date || req.mode !== 'snapshot' || !METHODS.includes(req.method)) throw new Error('previsão de outro concurso ou modo');
       if (m.history_last_contest !== data.lastDraw || m.history_csv_sha256 !== historySha) throw new Error('previsão calculada com outro histórico');
       if ((req.method === 'ensemble') !== (typeof r.model_joint_probability === 'number')) throw new Error('probabilidade conjunta incoerente com o método');
+      if (req.method === 'selecao') {
+        // O histórico que decidiu a escolha precisa ser o mesmo que o site mostra abaixo das dezenas.
+        const [,,,, four, five, six] = matchDistribution(numbers, data.results), h = r.decision?.past_hits;
+        if (r.decision?.past_draws !== data.results.length || h?.six !== six || h?.five !== five || h?.four !== four) throw new Error('acertos históricos não conferem com os resultados oficiais');
+      }
       const needsModel = req.method === 'ensemble' || req.method === 'consensus' || req.method === 'selecao';
       const [row] = await q.query(
         `insert into gs.predictions (id, draw_number, draw_date, method, mode, ticket_size, candidate_size, engine_version, snapshot_id, history_sha256, package_sha256, model_sha256, numbers, response, response_sha256, runtime)

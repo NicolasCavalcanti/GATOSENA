@@ -29,7 +29,7 @@ Data: 29/12/2026. Responsável pela execução: Claude Code. Ambiente: servidor 
 | CA11 | Atendido | Quatro pedidos simultâneos executam o motor uma vez |
 | CA12 | Atendido | Teste com nova versão e nova base. O banco recusa reescrita |
 | CA13 | Atendido | Teste das respostas. Nada interno é importado pelo código do navegador |
-| CA14 | Atendido | Avaliação da seleção do site de 6 a 20 dezenas, com contagens iguais às do motor. Estudo exploratório |
+| CA14 | Substituído | Desde 30/12/2026, o quadro mostra a combinação exibida contra todos os concursos realizados, por requisito do dono do projeto ([MOTOR.md](MOTOR.md)). Testes de 6 a 20 dezenas com os 3.099 concursos, no servidor e no navegador |
 | CA15 | Atendido | Restrição no banco e teste com zeros |
 | CA16 | Atendido | Teste de histórico ausente |
 | CA17 | Atendido | 6, 9, 15 e 20 vistos nos três formatos. Teste geométrico de 6 a 20 |
@@ -61,7 +61,7 @@ Data: 29/12/2026. Responsável pela execução: Claude Code. Ambiente: servidor 
 | CA43 | **Pendente** | Páginas prontas. O responsável decidiu publicar sem nome nem documento. O requisito (24.2) e a LGPD pedem um controlador identificado. Falta revisão jurídica |
 | CA44 | Atendido | Lista abaixo e “Pendências para publicar” em `/admin` |
 | CA45 | Atendido | Respostas validadas contra o contrato OpenAPI |
-| CA46 | Atendido | Base por concurso gravada, com os 620 concursos do backtest |
+| CA46 | Atendido | Lista de concursos com as dezenas que coincidiram, no próprio quadro. A avaliação interna guarda a base por concurso dos 620 concursos do backtest |
 
 ## Dependências abertas
 

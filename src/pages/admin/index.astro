@@ -65,9 +65,10 @@ const LABEL: Record<string, string> = { simulation_enabled: 'Geração', sharing
 
     <Previsoes />
 
-    <section class="cartao"><h2>Histórico do estudo</h2>
-      {histories.map((h) => <div class="item"><p>{h.version}, {h.number_count} dezenas, {h.evaluation_type}: {h.sample_size} concursos de {brDate(h.period_start)} a {brDate(h.period_end)}. Faixas de 0 a 6: {h.matches.join(', ')}. {h.published ? 'Publicado.' : 'Não publicado.'}</p>
-        <form method="post" action="/api/admin" class="linha"><input type="hidden" name="id" value={h.id} /><input type="hidden" name="acao" value={h.published ? 'despublicar_historico' : 'publicar_historico'} />{h.published && <input name="motivo" aria-label="Motivo" placeholder="Motivo" required />}<button class="botao leve">{h.published ? 'Retirar' : 'Publicar'}</button></form></div>)}
+    <section class="cartao"><h2>Avaliação interna do algoritmo</h2>
+      <p>Mede a regra de escolha, com um jogo por concurso passado, escolhido só com os sorteios anteriores. Não aparece no site: o público vê a conferência da própria combinação.</p>
+      {histories.map((h) => <div class="item"><p>{h.version}, {h.number_count} dezenas, {h.evaluation_type}: {h.sample_size} concursos de {brDate(h.period_start)} a {brDate(h.period_end)}. Faixas de 0 a 6: {h.matches.join(', ')}. {h.published ? 'Vigente.' : 'Não vigente.'}</p>
+        <form method="post" action="/api/admin" class="linha"><input type="hidden" name="id" value={h.id} /><input type="hidden" name="acao" value={h.published ? 'despublicar_historico' : 'publicar_historico'} />{h.published && <input name="motivo" aria-label="Motivo" placeholder="Motivo" required />}<button class="botao leve">{h.published ? 'Retirar' : 'Tornar vigente'}</button></form></div>)}
       <details><summary>Importar avaliação detalhada</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="importar_historico" /><label>JSON no formato descrito em docs/MOTOR.md <textarea name="json" rows="6" required></textarea></label><button class="botao">Conferir e importar</button></form></details>
     </section>
 
