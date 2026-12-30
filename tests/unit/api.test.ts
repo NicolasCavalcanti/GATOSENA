@@ -290,7 +290,7 @@ describe('avaliação interna do algoritmo', () => {
 
 test('conta resultados vistos no Brasil e no exterior uma vez, com consentimento', async () => {
   const see = async (code: string | undefined, consent = true) => {
-    const id = (await sim()).json.id; if (consent) jar.set('gatosena_consent', 'metricas'); else jar.delete('gatosena_consent');
+    const id = (await sim()).json.id; if (consent) jar.set('gatosena_consent', 'analytics'); else jar.delete('gatosena_consent');
     const go = () => hit(events, { method: 'POST', jar, body: { event: 'simulation_succeeded', dim: '', simulationId: id }, locals: code ? { netlify: { context: { geo: { country: { code } } } } } : {},
       headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36' } });
     await go(); await go();

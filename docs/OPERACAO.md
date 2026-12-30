@@ -12,6 +12,15 @@
 
 Ambientes que não são de produção ficam bloqueados para buscadores.
 
+## Google Analytics
+
+Pedido do dono do projeto em 30/12/2026. O contêiner `GTM-NDC3T4Z9` do Tag Manager carrega a propriedade `G-RTJ7WQ3PDG`. O código fica em `src/scripts/consent.ts`, e o contêiner, em `src/lib/env.ts`. Fora de produção, só carrega com a variável `GTM_ID`.
+
+- **Só depois do “Aceitar”.** Antes da escolha, nada do Google é carregado (seção 18.1 e CA31 do requisito). Por isso, o Analytics mostra menos visitas do que o site recebe. O uso para anúncios fica sempre negado. Quem retira o aceite para de ser medido e fica sem os cookies `_ga`.
+- **O que é enviado.** Páginas vistas, rolagem e cliques para fora, que o Analytics coleta sozinho, e os eventos de `CLIENT_EVENTS` (`src/lib/metrics.ts`), como `simulation_succeeded` e `copy_numbers_succeeded`. Os números da combinação e o código dos links compartilhados não são enviados.
+- **Como conferir.** Abra o site, clique em “Aceitar” e veja Relatórios > Tempo real no Analytics. No [Tag Assistant](https://tagassistant.google.com), conecte o endereço do site e clique em “Aceitar” na janela que abrir.
+- **Outras tags no Tag Manager.** A política de segurança em `src/middleware.ts` libera só o Google Analytics. HTML personalizado e outros fornecedores são bloqueados. Para incluir um, libere o endereço, atualize Privacidade e Cookies e peça a escolha de novo.
+
 ## Rotina dos concursos
 
 A resposta da CAIXA usada aqui traz a data do próximo concurso, mas não o horário do sorteio. O horário mudou mais de uma vez em 2026, então o site não o presume: **um administrador confirma o horário de cada concurso** em `/admin`. Até lá, o concurso não aparece.

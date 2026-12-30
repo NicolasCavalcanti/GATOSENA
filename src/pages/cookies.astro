@@ -3,7 +3,7 @@ import Page from '../layouts/Page.astro';
 import { CONTENT_UPDATED } from '../lib/seo';
 ---
 <Page title="Cookies e preferências | GatoSena" h1="Cookies no GatoSena" name="Cookies" path="/cookies" updated={CONTENT_UPDATED} description="Conheça os cookies usados pelo GatoSena, quais são essenciais, quais dependem do seu consentimento e como mudar sua escolha.">
-  <p>Usamos poucos cookies, e todos são do próprio site. Você pode recusar os opcionais e continuar gerando, copiando e baixando combinações.</p>
+  <p>Usamos poucos cookies. Os essenciais fazem o site funcionar. Os do Google Analytics só entram se você aceitar. Quem recusa continua gerando, copiando e baixando combinações.</p>
   <button type="button" class="botao" data-consent-open>Abrir preferências</button>
   <h2>Essenciais</h2>
   <div class="rolar" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th scope="col">Nome</th><th scope="col">Função</th><th scope="col">Duração</th></tr></thead><tbody>
@@ -12,7 +12,12 @@ import { CONTENT_UPDATED } from '../lib/seo';
     <tr><td>gatosena_links (armazenamento local)</td><td>Guarda a chave que permite remover links criados neste navegador</td><td>Até o link expirar ou você limpar os dados do site</td></tr>
   </tbody></table></div>
   <h2>Métricas</h2>
-  <p>Com seu consentimento, contamos quantas vezes cada recurso é usado por dia e quantos resultados foram vistos no Brasil e no exterior. Não criamos um cookie extra para isso, não montamos perfil e não enviamos dados a empresas de publicidade.</p>
+  <p>Com seu consentimento, contamos quantas vezes cada recurso é usado por dia e quantos resultados foram vistos no Brasil e no exterior, sem cookie extra, e usamos o Google Analytics para entender como o site é usado. Antes de você aceitar, nada do Google é carregado.</p>
+  <div class="rolar" tabindex="0" role="region" aria-label="Cookies do Google Analytics"><table><thead><tr><th scope="col">Nome</th><th scope="col">Função</th><th scope="col">Duração</th></tr></thead><tbody>
+    <tr><td>_ga</td><td>Diferencia um navegador de outro com um código aleatório</td><td>Até 2 anos</td></tr>
+    <tr><td>_ga_RTJ7WQ3PDG</td><td>Mantém os dados da visita atual</td><td>Até 2 anos</td></tr>
+  </tbody></table></div>
+  <p>Se você mudar de ideia, abra as preferências e desmarque as métricas. A medição para, e esses cookies são apagados.</p>
   <h2>Publicidade</h2>
-  <p>Não usamos cookies de publicidade. Se isso mudar, esta página será atualizada e a escolha será pedida de novo.</p>
+  <p>Não usamos cookies de publicidade, e o uso dos dados do Google Analytics para anúncios fica desligado. Se isso mudar, esta página será atualizada e a escolha será pedida de novo.</p>
 </Page>

@@ -157,6 +157,7 @@ footer p { margin: 0 0 8px; max-width: 70ch; }
 .pagina h2 { margin-top: 32px; }
 .pagina li { margin-bottom: 6px; }
 .rolar { overflow-x: auto; }
+.rolar + p { margin-top: 16px; }
 .rolar td, .rolar th { text-align: left; vertical-align: top; min-width: 130px; }
 .migalhas { margin-bottom: 16px; }
 .migalhas a { display: inline-flex; min-height: 44px; align-items: center; }

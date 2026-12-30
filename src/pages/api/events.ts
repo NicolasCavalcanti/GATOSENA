@@ -10,7 +10,7 @@ const DIMS = ['', 'story', 'portrait', 'nativo', 'link'];
 /** Métricas opcionais: o navegador só chama esta rota depois do consentimento. Guarda apenas contagens diárias. */
 export const POST = api(async (c) => {
   requireOrigin(c.request);
-  if (c.cookies.get('gatosena_consent')?.value !== 'metricas') throw new ApiError('INVALID_REQUEST');
+  if (c.cookies.get('gatosena_consent')?.value !== 'analytics') throw new ApiError('INVALID_REQUEST');
   await limitIp('events', clientIp(c), 120);
   const b = await jsonBody(c.request, ['event', 'dim', 'simulationId']);
   if (!CLIENT_EVENTS.includes(b.event as ClientEvent) || !DIMS.includes(b.dim as string)) throw new ApiError('INVALID_REQUEST');
