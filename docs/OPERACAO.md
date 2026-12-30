@@ -18,7 +18,7 @@ A resposta da CAIXA usada aqui traz a data do próximo concurso, mas não o hor�
 
 **A fonte recusa a hospedagem.** Em 29/12/2026, `servicebus2.caixa.gov.br` respondeu 403 às consultas do ambiente de desenvolvimento e também às da Netlify, os dois nos Estados Unidos. O leitor foi testado com uma resposta oficial arquivada no pacote do motor. Enquanto a recusa continuar, depois de cada sorteio importe o resultado e confirme o próximo concurso em `/admin`.
 
-A chave “Confirmação manual vale até o sorteio”, em `/admin`, evita repetir a confirmação a cada 30 minutos. Ela começa desligada, porque muda a regra da seção 15.6 do requisito.
+A chave “Confirmação manual vale até o sorteio”, em `/admin`, evita repetir a confirmação a cada 30 minutos. Ela muda a regra da seção 15.6 do requisito e foi aprovada em 30/12/2026 pelo titular do projeto. Está ligada no banco atual; em um banco novo começa desligada e precisa ser ligada.
 
 - A data é conferida a cada 30 minutos, ou a cada 5 minutos entre duas horas antes e duas horas depois do sorteio.
 - Se a confirmação vencer e a fonte falhar, novas gerações param. O que já foi emitido continua no ar.
