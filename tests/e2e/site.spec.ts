@@ -123,5 +123,8 @@ test('conteúdo essencial está no HTML, sem JavaScript', async ({ request }) =>
   for (const t of ['<title>Gerador de números da Mega-Sena | GatoSena</title>', 'Simule seu próximo jogo da Mega-Sena</h1>', 'Preciso pagar?', 'lang="pt-BR"', '1 em 50.063.860', 'Próximo concurso da Mega-Sena']) expect(html).toContain(t);
   expect(html.match(/rel="canonical" href="([^"]+)"/)![1]).toBe('http://localhost:4401/');
   const ld = JSON.parse(html.match(/application\/ld\+json">(.+?)<\/script>/s)![1]!); expect(ld['@graph'].map((x: any) => x['@type'])).toEqual(['Organization', 'WebSite', 'WebApplication', 'FAQPage']);
+  expect(html).toContain('<meta name="google-adsense-account" content="ca-pub-3627969882208320">'); expect(html).not.toContain('googlesyndication');
+  expect(await (await request.get('/admin/entrar')).text()).not.toContain('google-adsense-account');
+  expect(await (await request.get('/ads.txt')).text()).toBe('google.com, pub-3627969882208320, DIRECT, f08c47fec0942fa0\n');
   const r = await request.get('/sobre/', { maxRedirects: 0 }); expect(r.status()).toBe(301); expect(r.headers().location).toBe('/sobre');
 });

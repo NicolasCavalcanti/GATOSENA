@@ -10,6 +10,8 @@ export const INDEXABLE = [
   { path: '/', file: 'index' }, { path: '/sobre', file: 'sobre' }, { path: '/contato', file: 'contato' },
   { path: '/termos', file: 'termos' }, { path: '/privacidade', file: 'privacidade' }, { path: '/cookies', file: 'cookies' },
 ] as const;
+/** Conta do AdSense, pública por natureza. A mesma de public/ads.txt. */
+export const ADSENSE_ACCOUNT = 'ca-pub-3627969882208320';
 /** Data da última mudança relevante de conteúdo. Atualize ao editar os textos. */
 export const CONTENT_UPDATED = '2026-12-29';
 

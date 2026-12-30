@@ -75,4 +75,6 @@ O servidor escreve JSON sem IP, sessão, credencial ou números. Configure 30 di
 
 ## Apoio e anúncios
 
-As duas chaves começam desligadas, e o painel recusa ligá-las sem fornecedor. Para o apoio, implemente `SupportProvider` em `src/lib/support.ts` com o prestador escolhido: criação da cobrança, verificação do aviso e a escolha do valor em `/apoio`. O registro único por aviso e o tratamento de estorno já existem. Para anúncios, falta escolher o fornecedor, criar o espaço na página inicial, incluir a categoria no consentimento e liberar os domínios na política de conteúdo em `src/middleware.ts`.
+As duas chaves começam desligadas, e o painel recusa ligá-las sem fornecedor. Para o apoio, implemente `SupportProvider` em `src/lib/support.ts` com o prestador escolhido: criação da cobrança, verificação do aviso e a escolha do valor em `/apoio`. O registro único por aviso e o tratamento de estorno já existem.
+
+Os anúncios serão do Google AdSense. A propriedade do site é comprovada pela metatag `google-adsense-account` em `src/layouts/Base.astro` e por `public/ads.txt`, que não carregam nada do Google no navegador. No AdSense, escolha o método "Metatag" ou "Snippet do ads.txt", não "Snippet de código". Depois da aprovação, falta criar o bloco de anúncios na conta, criar o espaço na página inicial, incluir a categoria no consentimento e liberar os domínios na política de conteúdo em `src/middleware.ts`.
