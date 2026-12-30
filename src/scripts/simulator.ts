@@ -138,7 +138,7 @@ function render(r: Ready) {
     return li;
   }));
   const note = $('contagem-nota'); note.hidden = !past;
-  if (past) note.textContent = `Conferimos esta combinação com os ${past.sampleSize.toLocaleString('pt-BR')} concursos anteriores. Abaixo de cada número está quantas vezes ele fez parte dos acertos quando a combinação teve quadra, quina ou sena. O gerador já conhecia esses resultados. Isso não muda a chance de acertar.`;
+  if (past) note.textContent = `Conferimos esta combinação com os ${past.sampleSize.toLocaleString('pt-BR')} concursos anteriores. Abaixo de cada número está quantas vezes ele fez parte dos acertos quando a combinação teve quadra, quina ou sena. O gerador já conhecia esses resultados, então acerta mais neles do que nos próximos. A chance de ganhar não muda.`;
   renderHistory(r.history);
   result.hidden = history.hidden = false;
   $('resultado-titulo').focus({ preventScroll: true });
