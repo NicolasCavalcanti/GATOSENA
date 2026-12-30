@@ -150,9 +150,9 @@ function renderHistory(h: History) {
   const body = $('historico-corpo'), p = (t: string) => Object.assign(document.createElement('p'), { textContent: t });
   if (h.status !== 'available') return body.replaceChildren(p(h.notice));
   const dl = document.createElement('dl');
-  const rows: [string, string][] = [['Concursos avaliados', String(h.sampleSize)], ['Com exatamente 4 coincidências', String(h.exactMatches!.four)], ['Com exatamente 5 coincidências', String(h.exactMatches!.five)], ['Com exatamente 6 coincidências', String(h.exactMatches!.six)]];
+  const rows: [string, string][] = [['Combinações geradas no estudo', String(h.sampleSize)], ['Acertaram exatamente 4', String(h.exactMatches!.four)], ['Acertaram exatamente 5', String(h.exactMatches!.five)], ['Acertaram exatamente 6', String(h.exactMatches!.six)]];
   for (const [t, v] of rows) { const d = document.createElement('div'); d.append(Object.assign(document.createElement('dt'), { textContent: t }), Object.assign(document.createElement('dd'), { textContent: v })); dl.append(d); }
-  body.replaceChildren(p(`Seleções de ${h.numberCount} dezenas, uma por concurso, de ${br(h.periodStart!)} a ${br(h.periodEnd!)}.`), dl, p(h.notice), p(`Atualizado em ${br(h.updatedAt!)}. As contagens são do estudo, não da combinação acima.`));
+  body.replaceChildren(p(`Este quadro não é sobre a sua combinação. Para cada um dos ${h.sampleSize} concursos de ${br(h.periodStart!)} a ${br(h.periodEnd!)}, o gerador montou outra combinação de ${h.numberCount} dezenas, e conferimos cada uma só com o sorteio daquela data.`), dl, p(h.notice), p(`Atualizado em ${br(h.updatedAt!)}.`));
 }
 
 const message = (r: Ready, url: string) => `Minha combinação no GatoSena para a Mega-Sena de ${br(r.draw.date)}: ${r.numbers.map(pad).join(', ')}. Vai que é o meu dia!${url ? ` ${url}` : ''}`;
