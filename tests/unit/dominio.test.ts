@@ -108,7 +108,7 @@ describe('métricas', () => {
   const send = (o: any) => hit(events, { method: 'POST', body: { event: 'referral_landing', dim: '', simulationId: '' }, headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36' }, ...o });
   const count = async () => (await d.query(`select coalesce(sum(count),0)::int n from gs.metrics_daily`))[0]!.n;
   test('só conta com consentimento e ignora robôs de prévia', async () => {
-    expect((await send({})).status).toBe(400); const jar = new Jar(); jar.set('gatosena_consent', 'metricas');
+    expect((await send({})).status).toBe(400); const jar = new Jar(); jar.set('gatosena_consent', 'analytics');
     await send({ jar, headers: { 'user-agent': 'facebookexternalhit/1.1' } }); await send({ jar, headers: { 'user-agent': 'WhatsApp/2.23' } }); expect(await count()).toBe(0);
     await send({ jar }); expect(await count()).toBe(1);
   });

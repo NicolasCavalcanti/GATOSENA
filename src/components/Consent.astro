@@ -1,9 +1,12 @@
-<section class="consent" id="consent" aria-label="Preferências de cookies" hidden>
+---
+import { env } from '../lib/env';
+---
+<section class="consent" id="consent" data-gtm={env.gtmId} aria-label="Preferências de cookies" hidden>
   <div>
-    <p>Podemos contar o uso do site, sem identificar você? <a href="/cookies">Sobre os cookies</a> <button type="button" class="configurar" data-config aria-expanded="false">Configurar</button></p>
+    <p>Podemos usar o Google Analytics para entender como o site é usado? <a href="/cookies">Sobre os cookies</a> <button type="button" class="configurar" data-config aria-expanded="false">Configurar</button></p>
     <div data-options hidden>
       <label><input type="checkbox" checked disabled /> <span><strong>Essenciais.</strong> Mantêm a sessão da simulação e esta escolha.</span></label>
-      <label><input type="checkbox" data-metrics /> <span><strong>Métricas.</strong> Contagens diárias de uso, sem perfil individual.</span></label>
+      <label><input type="checkbox" data-metrics /> <span><strong>Métricas.</strong> Contagem própria de uso e Google Analytics, sem anúncios.</span></label>
     </div>
     <div class="linha">
       <button type="button" class="botao leve" data-accept>Aceitar</button>

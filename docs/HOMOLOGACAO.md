@@ -46,7 +46,7 @@ Data: 29/12/2026. Responsável pela execução: Claude Code. Ambiente: servidor 
 | CA28 | Parcial | Alternativas e cancelamento no código. Falta testar o seletor em aparelhos reais |
 | CA29 | Atendido | Download e compartilhador, sem promessa de postagem |
 | CA30 | Atendido | Testes feitos recusando opcionais |
-| CA31 | Atendido | Teste confere que nada sai antes da escolha |
+| CA31 | Atendido | Teste confere que nada sai antes da escolha, nem para o Google Analytics, e que retirar o aceite apaga os cookies dele |
 | CA32 | Atendido | Começam desligadas, e o painel recusa ligar sem fornecedor |
 | CA33 | Não se aplica ainda | Nenhum anúncio existe. O espaço será criado com o fornecedor |
 | CA34 | Parcial | Registro único e estorno testados. Falta o prestador |

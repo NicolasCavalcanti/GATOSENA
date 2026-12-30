@@ -110,13 +110,43 @@ test('copiar, baixar e compartilhar usam a mesma combinação', async ({ page, c
   await page.click('#remover'); await expect(page.locator('#estado')).toHaveText('Link removido.'); expect((await other.goto(url))!.status()).toBe(410); await expect(other.locator('h1')).toContainText('não está mais disponível');
 });
 
-test('métricas só saem depois do consentimento', async ({ page }) => {
+/** Troca o Google por um script local que grava os cookies dele. A política de segurança do site continua valendo. */
+const fakeGoogle = async (page: Page) => {
+  const loads: string[] = []; page.on('request', (r) => { if (!r.url().startsWith('http://localhost:4401/') && r.url().startsWith('http')) loads.push(r.url()); });
+  await page.route((u) => u.host !== 'localhost:4401', (r) => r.fulfill({ contentType: 'text/javascript', body: "document.cookie='_ga=GA1.1.1; path=/'; document.cookie='_ga_ABC123=GS2.1; path=/';" }));
+  return loads;
+};
+const commands = (page: Page) => page.evaluate(() => ((window as any).dataLayer ?? []).map((x: any) => JSON.parse(JSON.stringify([...x]))) as any[][]);
+const names = async (page: Page) => (await page.context().cookies()).map((c) => c.name);
+
+test('métricas e Google Analytics só começam depois do aceite, sem anúncios', async ({ page }) => {
   const sent: string[] = []; page.on('request', (r) => { if (r.url().includes('/api/events')) sent.push(r.postDataJSON().event); });
-  const hosts = new Set<string>(); page.on('request', (r) => { if (r.url().startsWith('http')) hosts.add(new URL(r.url()).host); });
-  await ready(page); await generate(page); expect(sent).toEqual([]);
-  await reject(page); await page.selectOption('#quantidade', '7'); await generate(page, 7); expect(sent).toEqual([]);
+  const google = await fakeGoogle(page);
+  await ready(page); await generate(page); await reject(page); await page.selectOption('#quantidade', '7'); await generate(page, 7);
+  expect(sent).toEqual([]); expect(google).toEqual([]); expect(await commands(page)).toEqual([]);
   await page.locator('footer [data-consent-open]').click(); await page.locator('[data-metrics]').check(); await page.click('[data-save]');
-  await page.selectOption('#quantidade', '8'); await generate(page, 8); await expect.poll(() => sent).toEqual(['simulation_succeeded']); expect([...hosts]).toEqual(['localhost:4401']);
+  await expect.poll(() => names(page)).toContain('_ga_ABC123'); expect(google).toEqual(['https://www.googletagmanager.com/gtm.js?id=GTM-TESTE']);
+  expect((await commands(page)).slice(0, 4)).toEqual([
+    ['consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }], ['consent', 'update', { analytics_storage: 'granted' }],
+    ['set', { page_location: 'http://localhost:4401/', page_referrer: '' }], ['js', expect.any(String)]]);
+  await page.selectOption('#quantidade', '8'); await generate(page, 8); await expect.poll(() => sent).toEqual(['simulation_succeeded']); expect((await commands(page)).at(-1)).toEqual(['event', 'simulation_succeeded', {}]);
+  await page.locator('footer [data-consent-open]').click(); await page.locator('[data-metrics]').uncheck(); await page.click('[data-save]');
+  expect((await commands(page)).at(-1)).toEqual(['consent', 'update', { analytics_storage: 'denied' }]); expect((await names(page)).filter((n) => n.startsWith('_ga'))).toEqual([]);
+  expect(await page.evaluate(() => (window as any)['ga-disable-G-ABC123'])).toBe(true);
+  await page.selectOption('#quantidade', '9'); await generate(page, 9); await page.goto('/sobre'); await page.waitForLoadState('networkidle'); expect(sent).toHaveLength(1); expect(google).toHaveLength(1);
+});
+
+test('escolha anterior ao Google Analytics é pedida de novo, e a recusa é respeitada', async ({ page, context }) => {
+  const google = await fakeGoogle(page), choice = (value: string) => context.addCookies([{ name: 'gatosena_consent', value, url: 'http://localhost:4401' }]), box = page.locator('#consent');
+  await choice('metricas'); await page.goto('/sobre'); await expect(box).toBeVisible(); await choice('necessarios'); await page.reload(); await expect(box).toBeHidden(); expect(google).toEqual([]);
+  await choice('analytics'); await page.goto('/s/codigo-do-link?utm_source=x'); await expect(box).toBeHidden(); await expect.poll(() => google).toHaveLength(1);
+  expect((await commands(page))[2]![1].page_location).toBe('http://localhost:4401/s/?utm_source=x');
+});
+
+test('só as páginas públicas liberam o Google', async ({ request }) => {
+  const h = async (p: string) => (await request.get(p)).headers(), site = await h('/'), admin = await h('/admin/entrar');
+  expect(site['content-security-policy']).toContain("script-src 'self' https://www.googletagmanager.com;"); expect(site['cross-origin-opener-policy']).toBeUndefined();
+  expect(admin['content-security-policy']).not.toContain('google'); expect(admin['cross-origin-opener-policy']).toBe('same-origin-allow-popups');
 });
 
 test('jornada completa pelo teclado', async ({ page }) => {
