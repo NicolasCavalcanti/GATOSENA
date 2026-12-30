@@ -16,7 +16,7 @@ test('resposta oficial colada grava resultado, próximo concurso e valores', asy
   expect(await send(future, '11:00')).toBe('Concurso 3099 gravado. Próximo: 3100.');
   const [n] = await d.query('select * from gs.draws where number = 3100'); expect(n!.scheduled_at.toISOString()).toBe('2099-01-01T14:00:00.000Z');
   const p = (await prizeFor({ number: 3100, date: '2027-01-01' }))!;
-  expect(p).toMatchObject({ estimated: 1_000_000_000, accumulated: 198_928_671.22, basis: 'virada', quina: 14_000, quadra: 290 });
+  expect(p).toMatchObject({ estimated: 1_000_000_000, basis: 'virada', quina: { total: 44_500_000, each: 13_500 }, quadra: { total: 63_600_000, each: 290 } });
   // Colar de novo atualiza os valores e preserva o horário já confirmado.
   await send({ ...future, valorEstimadoProximoConcurso: 1_100_000_000 });
   expect((await prizeFor({ number: 3100, date: '2027-01-01' }))!.estimated).toBe(1_100_000_000);
@@ -25,9 +25,22 @@ test('resposta oficial colada grava resultado, próximo concurso e valores', asy
 test('concurso comum estima pelo rateio anterior e omite o que a CAIXA não informou', async () => {
   await send(official); await send(later);
   const p = (await prizeFor({ number: 3101, date: '2099-01-05' }))!;
-  expect(p).toMatchObject({ estimated: 3_500_000, accumulated: null, basis: 'rateio', basisDraw: 3100, quina: 27_000, quadra: 580 });
-  expect(estimatePayouts('2099-01-05', null)).toMatchObject({ quina: null, quadra: null, basis: null });
+  expect(p).toMatchObject({ estimated: 3_500_000, basis: 'rateio', basisDraw: 3100, quina: { total: null, each: 27_000 }, quadra: { total: null, each: 585 } });
+  expect(estimatePayouts('2099-01-05', { estimated: 1, accumulated: 1 }, null)).toMatchObject({ quina: null, quadra: null, basis: null });
   expect(await prizeFor({ number: 3102, date: '2099-01-08' })).toBeNull();
+});
+test('Mega da Virada reparte 90%, 5% e 5% do rateio, sem contar o que veio acumulado', () => {
+  // Valores oficiais do concurso 2955. O acumulado é o que falta para a sena paga, com 43,79% dos R$ 3.052.431.720,00 arrecadados.
+  const pool = 3_052_431_720 * 0.4379, sena = 1_091_357_286.52, p = estimatePayouts('2026-01-01', { estimated: sena, accumulated: sena - pool * 0.9 * 0.7 }, null);
+  const paid = { quina: 3_921 * 11_931.42, quadra: 308_315 * 216.76 };
+  expect(p.quina!.total! / paid.quina).toBeCloseTo(1, 2); expect(p.quadra!.total! / paid.quadra).toBeCloseTo(1, 2);
+  // Sem o acumulado não dá para separar o rateio do concurso, então o total não aparece.
+  expect(estimatePayouts('2099-12-31', { estimated: 1e9, accumulated: null }, null)).toMatchObject({ quina: { total: null, each: 13_500 }, quadra: { total: null, each: 290 } });
+});
+test('concurso comum depois da Virada usa o rateio do último concurso comum', async () => {
+  await d.query(`insert into gs.draws (number, date, scheduled_at, status, numbers, source, confirmed_at) values (3099,'2026-12-15','2026-12-16T00:00Z','drawn','{28,30,33,43,51,57}','caixa',now()), (3100,'2027-01-01','2027-01-01T14:00Z','drawn','{1,2,3,4,5,6}','caixa',now())`);
+  await d.query(`insert into gs.draw_money (number, estimated, collected, quina_winners, quina_value, quadra_winners, quadra_value, source) values (3099,null,35925480,18,58231.21,1883,795.2,'caixa'), (3100,1e9,3050000000,3291,13520,218000,291,'caixa'), (3101,3500000,null,null,null,null,null,'caixa')`);
+  expect(await prizeFor({ number: 3101, date: '2099-01-05' })).toMatchObject({ basis: 'rateio', basisDraw: 3099, quina: { each: 27_000 }, quadra: { each: 585 } });
 });
 test('resposta antiga, com lacuna ou inválida é recusada', async () => {
   await send(official); await send(later);

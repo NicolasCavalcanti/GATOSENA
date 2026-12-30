@@ -44,6 +44,12 @@ test('sem credencial, o canal não existe', async () => {
   expect((await hit(GET)).status).toBe(404);
   expect((await hit(POST, { method: 'POST', headers: { authorization: 'Bearer outra' }, body: {} })).status).toBe(404);
 });
+test('credencial temporária gravada no banco vale até expirar', async () => {
+  const get = async () => (await hit(GET, { headers: { authorization: 'Bearer temporaria' } })).status;
+  const save = (at: string) => d.query(`insert into gs.settings (key, value) values ('motor_token', $1) on conflict (key) do update set value = excluded.value`, [JSON.stringify({ sha256: sha256('temporaria'), expiresAt: at })]);
+  expect(await get()).toBe(404); await save(new Date(Date.now() + 60_000).toISOString()); expect(await get()).toBe(200); expect((await hit(GET)).status).toBe(404);
+  await save(new Date(Date.now() - 1000).toISOString()); expect(await get()).toBe(404);
+});
 test('entrega o histórico idêntico ao do pacote e todas as combinações', async () => {
   const { json: t } = await hit(GET, { headers });
   expect(t.csv).toBe(csv); expect(t.historySha256).toBe(sha256(csv)); expect(t.draw).toEqual({ number: 3100, date: day });

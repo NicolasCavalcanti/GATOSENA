@@ -11,6 +11,7 @@ import { BET_PRICE, FAQ, faqPage, isVirada, HOME_DESCRIPTION, HOME_TITLE, ODDS, 
 const [next, flag] = await Promise.all([peekNextDraw().catch(() => null), flags().catch(() => null)]);
 const prize = next && await prizeFor(next).catch(() => null);
 const reais = (v: number, cents = 0) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: cents, maximumFractionDigits: cents }).format(v);
+const short = (v: number) => (v < 1e6 ? reais(v) : `R$\u00a0${(v / 1e6).toLocaleString('pt-BR')} ${v < 2e6 ? 'milhão' : 'milhões'}`);
 const nf = new Intl.NumberFormat('pt-BR');
 const weekday = next && new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: TZ }).format(next.scheduled_at!);
 Astro.response.headers.set('cache-control', 'public, max-age=0, must-revalidate');
@@ -35,12 +36,12 @@ Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=60, st
           <section class="premio" id="premio" data-draw={drawId(next)} aria-label={`Prêmios do concurso ${next.number}`}>
             <p><strong>Próximo sorteio: concurso {next.number}</strong><br />{brDate(next.date)} às {spTime(next.scheduled_at!)}</p>
             <dl>
-              {prize.estimated !== null && <div class="maior"><dt>Prêmio estimado da sena</dt><dd>{reais(prize.estimated)}</dd></div>}
-              {prize.accumulated !== null && <div class="maior"><dt>Valor acumulado</dt><dd>{reais(prize.accumulated, 2)}</dd></div>}
-              {prize.quina && <div><dt>Quina, estimativa</dt><dd>cerca de {reais(prize.quina)}</dd></div>}
-              {prize.quadra && <div><dt>Quadra, estimativa</dt><dd>cerca de {reais(prize.quadra)}</dd></div>}
+              <div class="maior"><dt>Prêmio estimado da sena</dt><dd>{reais(prize.estimated)}</dd></div>
+              {([['Quina', prize.quina], ['Quadra', prize.quadra]] as const).map(([name, t]) => t && (
+                <div><dt>{t.total ? `Total da ${name.toLowerCase()}` : `${name}, estimativa`}</dt><dd>{t.total ? short(t.total) : `cerca de ${reais(t.each)}`}</dd><dd class="cada">{t.total && `cerca de ${reais(t.each)} `}por aposta premiada</dd></div>
+              ))}
             </dl>
-            <p class="fonte">Prêmio e acumulado: CAIXA{prize.via && `, segundo ${prize.via}`}, dados de {brDate(spDate(prize.asOf))}.{prize.basis && ` Quina e quadra: cálculo do GatoSena por aposta premiada, com ${prize.basis === 'virada' ? 'as regras da Mega da Virada' : `o rateio do concurso ${prize.basisDraw}`}. O valor real depende do número de ganhadores.`}</p>
+            <p class="fonte">Prêmio da sena: CAIXA{prize.via && `, segundo ${prize.via}`}, dados de {brDate(spDate(prize.asOf))}.{prize.basis === 'virada' ? ' Quina e quadra: estimativa do GatoSena, com 5% do rateio da arrecadação do concurso para cada uma. A quina já está sem os 30% de imposto de renda, e a quadra é isenta. O valor por aposta depende do número de ganhadores.' : prize.basis && ` Quina e quadra: estimativa do GatoSena, com o rateio do concurso ${prize.basisDraw}. O valor por aposta depende do número de ganhadores.`}</p>
           </section>
         )}
         <div class="campo">

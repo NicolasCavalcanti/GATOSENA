@@ -12,13 +12,16 @@
 
 Ambientes que não são de produção ficam bloqueados para buscadores.
 
+**Créditos da Netlify.** Cada publicação em produção gasta 15 créditos. O plano grátis tem 300 por mês, sem recarga, e o Personal, em uso desde 30/12/2026, tem 1.000. Junte as mudanças em uma publicação só e teste antes em ambiente local. Quando os créditos terminam, a Netlify recusa a publicação com “Skipped due to account credit usage exceeded” e, pela [regra dela](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/), tira o site do ar até o ciclo seguinte ou a troca de plano. Publique a partir de uma cópia limpa do commit (`git archive <commit> | tar -x -C <pasta>`): o arquivo `.git` de um `git worktree` faz a montagem falhar.
+
 ## Google Analytics
 
 Pedido do dono do projeto em 30/12/2026. O contêiner `GTM-NDC3T4Z9` do Tag Manager carrega a propriedade `G-RTJ7WQ3PDG`. O código fica em `src/scripts/consent.ts`, e o contêiner, em `src/lib/env.ts`. Fora de produção, só carrega com a variável `GTM_ID`.
 
 - **Só depois do “Aceitar”.** Antes da escolha, nada do Google é carregado (seção 18.1 e CA31 do requisito). Por isso, o Analytics mostra menos visitas do que o site recebe. O uso para anúncios fica sempre negado. Quem retira o aceite para de ser medido e fica sem os cookies `_ga`.
 - **O que é enviado.** Páginas vistas, rolagem e cliques para fora, que o Analytics coleta sozinho, e os eventos de `CLIENT_EVENTS` (`src/lib/metrics.ts`), como `simulation_succeeded` e `copy_numbers_succeeded`. Os números da combinação e o código dos links compartilhados não são enviados.
-- **Como conferir.** Abra o site, clique em “Aceitar” e veja Relatórios > Tempo real no Analytics. No [Tag Assistant](https://tagassistant.google.com), conecte o endereço do site e clique em “Aceitar” na janela que abrir.
+- **Como conferir.** Abra o site, clique em “Aceitar” e veja Relatórios > Tempo real no Analytics. No [Tag Assistant](https://tagassistant.google.com), conecte o endereço do site e clique em “Aceitar” na janela que abrir. O “Testar instalação” do Analytics só tem como achar a tag em um navegador que já aceitou os cookies do site. Se ele não achar, vale o Tempo real.
+- **No ar desde 30/12/2026, 17:42 UTC.** Conferido em www.gatosena.com.br: nenhum pedido ao Google sem escolha ou com recusa; com o aceite, a tag carrega e envia `page_view` e `simulation_succeeded` para `G-RTJ7WQ3PDG`, com os usos para anúncios negados.
 - **Outras tags no Tag Manager.** A política de segurança em `src/middleware.ts` libera só o Google Analytics. HTML personalizado e outros fornecedores são bloqueados. Para incluir um, libere o endereço, atualize Privacidade e Cookies e peça a escolha de novo.
 
 ## Rotina dos concursos
@@ -35,17 +38,25 @@ Uma tarefa no Claude roda depois dos sorteios (terça e quinta às 23h17, doming
 2. Procure o resultado em **dois veículos independentes** que publiquem os números da CAIXA. Dezenas, data, ganhadores e valores de quina e quadra, e data e horário do próximo concurso precisam ser iguais nos dois. Estimativa e acumulado podem faltar, mas não divergir. Na dúvida, não grave.
 3. Grave com `select gs.registrar_resultado('{...}'::jsonb)`: `numero`, `data`, `dezenas`, `via` (nomes dos veículos, mostrados no site), `links`, `arrecadacao`, `rateio` (`quina_ganhadores`, `quina_valor`, `quadra_ganhadores`, `quadra_valor`), `proxima_data`, `proxima_hora`, `estimativa`, `acumulado`. A função recusa concurso fora de ordem, data diferente da cadastrada e resultado diferente do gravado.
 4. Datas e horários mudam em feriados: use os publicados, nunca o calendário padrão.
-5. Rode `motor/calcular.py` com `MOTOR_SITE_URL`, `MOTOR_TOKEN` e `MKL_CBWR=COMPATIBLE`, a menos que o GitHub Actions já tenha calculado. Sem o token no ambiente, gere outro, atualize a variável na Netlify e publique de novo.
+5. Rode `motor/calcular.py` com `MOTOR_SITE_URL`, `MOTOR_TOKEN` e `MKL_CBWR=COMPATIBLE`, a menos que o GitHub Actions já tenha calculado. Sem o token no ambiente, crie uma credencial temporária, sem publicar o site: gere 32 bytes aleatórios, use o valor em `MOTOR_TOKEN` e grave só o SHA-256 dele em `gs.settings`, com a chave `motor_token` e o valor `{"sha256": "...", "expiresAt": "..."}`, com validade de um dia.
 6. Confira a página inicial e uma geração. Se algo falhar depois das novas tentativas, peça a Nico para colar a resposta oficial no painel.
+
+A tarefa grava no banco e usa a API do site, então não precisa de publicação. Se a Netlify pausar o site, o resultado é gravado, mas o cálculo do concurso seguinte espera o site voltar.
 
 Entre o sorteio e a gravação, o site não gera combinações, porque ainda não há previsão para o concurso seguinte.
 
 ### Prêmio, quina e quadra na página inicial
 
-- **Prêmio estimado e acumulado** são os valores da CAIXA (`valorEstimadoProximoConcurso` e `valorAcumuladoProximoConcurso`), com a data em que foram gravados. Sem esses dados para o concurso, o quadro não aparece.
-- **Quina e quadra** são estimativas do GatoSena, porque a CAIXA não as divulga antes do sorteio. A conta é preço da aposta × parte da arrecadação paga à faixa × 1/chance (1 em 154.518 e 1 em 2.332). Como o total da faixa e o número esperado de ganhadores crescem juntos, a arrecadação sai da conta. O valor real varia com os números sorteados.
-- **Concursos comuns** usam a parte paga no concurso anterior, calculada do rateio e da arrecadação oficiais.
-- **Mega da Virada** usa 5% do prêmio bruto para cada faixa ([Band](https://www.band.com.br/economia/loterias/como-a-caixa-divide-o-premio-da-mega-da-virada-entre-sena-quina-e-quadra)), prêmio bruto de 41,68% da arrecadação ([Sorte Online](https://www.sorteonline.com.br/noticias/dicas-e-estrategias/premiacao-da-mega-da-virada/), que diz faltar confirmar se o percentual novo vale para o concurso 3100; com o anterior, 43,79%, as estimativas sobem 5%) e 30% de imposto sobre a quina. Os 30% foram deduzidos dos rateios de 2024 e 2025, em que a quina pagou 70% do total da quadra. São fontes de imprensa: confira na CAIXA. Referência de 2025: quina de R$ 11.931,42 e quadra de R$ 216,76.
+- **Prêmio estimado da sena** é o valor da CAIXA (`valorEstimadoProximoConcurso`), com a data em que foi gravado. Sem ele para o concurso, o quadro não aparece. O valor acumulado saiu do quadro em 30/12/2026, por pedido do titular, mas continua gravado, porque entra na conta da Mega da Virada.
+- **Quina e quadra** são estimativas do GatoSena, porque a CAIXA não as divulga antes do sorteio.
+- **Mega da Virada.** Do rateio da arrecadação do concurso, 90% vão para a sena, 5% para a quina e 5% para a quadra (regra dada pelo titular em 30/12/2026, a mesma da [Band](https://www.band.com.br/economia/loterias/como-a-caixa-divide-o-premio-da-mega-da-virada-entre-sena-quina-e-quadra)).
+  1. A estimativa da CAIXA para a sena já vem sem imposto e soma o que os outros concursos acumularam. O rateio do concurso, sem imposto, é (estimativa − acumulado) ÷ 90%.
+  2. O total da quina é 5% desse rateio. A quadra não paga imposto, então o total dela é 5% do rateio antes dos 30% ([IstoÉ Dinheiro](https://istoedinheiro.com.br/mega-sena-quadras-quinas-entenda-premio)).
+  3. Para o concurso 3100: (R$ 1.000.000.000,00 − R$ 198.928.671,22) ÷ 90% = R$ 890.079.254,20. Quina, R$ 44,5 milhões. Quadra, R$ 63,6 milhões.
+- **Valor por aposta premiada.** É preço da aposta × parte da arrecadação paga à faixa × 1/chance (1 em 154.518 e 1 em 2.332). Como o total da faixa e o número esperado de ganhadores crescem juntos, a arrecadação sai da conta. O valor real varia com os números sorteados.
+- **Conferência com 2025** (concurso 2955, [R$ 3.052.431.720,00 arrecadados](https://bnldata.com.br/mega-da-virada-2025-premia-6-apostas-com-r-181-892-88109-milhoes-para-cada-uma/), 43,79% para prêmios): a regra dá R$ 46.783.095 para a quina e R$ 66.832.993 para a quadra. A CAIXA pagou R$ 46.783.098 e R$ 66.830.359. Por aposta, saiu menos que a média (R$ 11.931,42 e R$ 216,76), porque houve mais ganhadores que o esperado.
+- **Parte da arrecadação que vira prêmio.** A MP 1.407/2026 baixou de 43,79% para 41,68% ([Migalhas](https://www.migalhas.com.br/quentes/471234/entenda-como-mp-pode-reduzir-premio-da-mega-da-virada-em-r-40-milhoes)), e o rateio oficial do concurso 3099 já segue o número novo. A aplicação ao concurso 3100 está em disputa na Justiça. Se valer o percentual antigo, só o valor por aposta sobe, 5%.
+- **Concursos comuns** mostram só o valor por aposta, com a parte paga no último concurso comum, calculada do rateio e da arrecadação oficiais. A Mega da Virada não serve de base, porque divide o rateio de outro jeito.
 - O preço, os percentuais e o imposto ficam em `src/lib/prizes.ts`. Revise quando a regra mudar.
 
 A chave “Confirmação manual vale até o sorteio”, em `/admin`, evita repetir a confirmação a cada 30 minutos. Ela muda a regra da seção 15.6 do requisito e foi aprovada em 30/12/2026 pelo titular do projeto. Está ligada no banco atual; em um banco novo começa desligada e precisa ser ligada.
