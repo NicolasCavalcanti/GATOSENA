@@ -33,6 +33,7 @@ let abort: AbortController | null = null;
 let onRetry: () => void = () => {};
 const referred = new URLSearchParams(location.search).get('de') === 'link';
 if (referred) window.history.replaceState(null, '', location.pathname + location.hash);
+form.reset(); // há navegador que repete a última escolha ao recarregar; a página abre sempre com 6 dezenas
 
 async function call<T>(url: string, init: RequestInit = {}): Promise<{ status: number; body: T; retryAfter: number }> {
   let r: Response;

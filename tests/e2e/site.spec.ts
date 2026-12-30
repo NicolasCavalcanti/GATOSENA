@@ -12,11 +12,17 @@ test('formulário tem só data e quantidade, e gera uma combinação', async ({ 
   await ready(page);
   await expect(page.locator('#form select, #form input, #form textarea')).toHaveCount(2);
   await expect(page.locator('#quantidade option')).toHaveCount(15); await expect(page.locator('#quantidade')).toHaveValue('6');
-  for (const t of ['Próximo sorteio: concurso', 'Prêmio estimado da sena', /Total da quina|Quina, estimativa/, /Total da quadra|Quadra, estimativa/, 'por aposta premiada', 'Prêmio da sena: CAIXA, dados de']) await expect(page.locator('#premio')).toContainText(t);
-  await expect(page.locator('#premio')).not.toContainText(/acumulado/i);
+  for (const t of ['Próximo sorteio: concurso', 'Prêmio estimado da sena', 'Quina, estimativa', 'Quadra, estimativa', 'por aposta premiada', 'Prêmio da sena: CAIXA, dados de']) await expect(page.locator('#premio')).toContainText(t);
+  await expect(page.locator('#premio')).not.toContainText(/acumulado|total/i);
   await generate(page);
   const n = await numbers(page); expect(n).toHaveLength(6); expect(n.every((x) => /^\d{2}$/.test(x))).toBe(true); expect(n).toEqual([...new Set(n)].sort());
   await expect(page.locator('#resultado-titulo')).toBeFocused(); await expect(page.locator('#historico')).toContainText('Comparamos as 6 dezenas acima com os 3.099 concursos realizados de 11/03/1996 a 15/12/2026.');
+});
+test('página abre sempre com 6 dezenas', async ({ page }) => {
+  await ready(page); await page.selectOption('#quantidade', '10'); await page.reload(); await expect(page.locator('#gerar')).toBeEnabled(); await expect(page.locator('#quantidade')).toHaveValue('6');
+  // Imita o navegador que devolve a última escolha antes de o script da página rodar.
+  await page.addInitScript(() => document.addEventListener('readystatechange', () => { if (document.readyState === 'interactive') { const s = document.querySelector<HTMLSelectElement>('#quantidade'); if (s) { s.value = '10'; document.documentElement.dataset.antes = s.value; } } }));
+  await ready(page); await expect(page.locator('html')).toHaveAttribute('data-antes', '10'); await expect(page.locator('#quantidade')).toHaveValue('6');
 });
 
 for (const width of [360, 390, 768, 1440]) test(`20 dezenas cabem em ${width}px`, async ({ page }) => {
