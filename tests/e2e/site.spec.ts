@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 const ready = async (p: Page) => { await p.goto('/'); await expect(p.locator('#gerar')).toBeEnabled(); };
 const reject = (p: Page) => p.getByRole('button', { name: 'Rejeitar não necessários' }).click();
 const generate = async (p: Page, n = 6) => { await p.selectOption('#quantidade', String(n)); await p.click('#gerar'); await expect(p.locator('#resultado')).toBeVisible(); };
-const numbers = (p: Page) => p.locator('#dezenas li').allTextContents();
+const numbers = (p: Page) => p.locator('#dezenas .bola').allTextContents();
 const err = (code: string, message: string, status: number, headers = {}) => ({ status, headers, json: { error: { code, message, requestId: 'x', ...(code === 'UNSUPPORTED_NUMBER_COUNT' ? { fields: { numberCount: message } } : {}) } } });
 
 test('formulário tem só data e quantidade, e gera uma combinação', async ({ page }) => {

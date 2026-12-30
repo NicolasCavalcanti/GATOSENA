@@ -363,6 +363,20 @@ components:
         generatedAt: {type: string, format: date-time}
         expiresAt: {type: string, format: date-time}
         history: {$ref: '#/components/schemas/History'}
+        pastDraws:
+          type: object
+          additionalProperties: false
+          required: [sampleSize, numbers]
+          description: Conferência desta combinação com os concursos anteriores. Por dezena, em quantos deles ela estava entre os acertos quando a combinação teve exatamente 4, 5 ou 6.
+          properties:
+            sampleSize: {type: integer, minimum: 1}
+            numbers:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [number, four, five, six]
+                properties: {number: {type: integer, minimum: 1, maximum: 60}, four: {type: integer, minimum: 0}, five: {type: integer, minimum: 0}, six: {type: integer, minimum: 0}}
     FailedSimulation:
       type: object
       additionalProperties: false
