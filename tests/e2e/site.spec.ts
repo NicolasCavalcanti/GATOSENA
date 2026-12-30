@@ -12,7 +12,8 @@ test('formulário tem só data e quantidade, e gera uma combinação', async ({ 
   await ready(page);
   await expect(page.locator('#form select, #form input, #form textarea')).toHaveCount(2);
   await expect(page.locator('#quantidade option')).toHaveCount(15); await expect(page.locator('#quantidade')).toHaveValue('6');
-  for (const t of ['Próximo sorteio: concurso', 'Prêmio estimado da sena', 'Valor acumulado', 'Quina, estimativa', 'Quadra, estimativa', 'Prêmio e acumulado: CAIXA, dados de']) await expect(page.locator('#premio')).toContainText(t);
+  for (const t of ['Próximo sorteio: concurso', 'Prêmio estimado da sena', /Total da quina|Quina, estimativa/, /Total da quadra|Quadra, estimativa/, 'por aposta premiada', 'Prêmio da sena: CAIXA, dados de']) await expect(page.locator('#premio')).toContainText(t);
+  await expect(page.locator('#premio')).not.toContainText(/acumulado/i);
   await generate(page);
   const n = await numbers(page); expect(n).toHaveLength(6); expect(n.every((x) => /^\d{2}$/.test(x))).toBe(true); expect(n).toEqual([...new Set(n)].sort());
   await expect(page.locator('#resultado-titulo')).toBeFocused(); await expect(page.locator('#historico')).toContainText('Comparamos as 6 dezenas acima com os 3.099 concursos realizados de 11/03/1996 a 15/12/2026.');
