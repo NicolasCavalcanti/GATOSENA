@@ -38,8 +38,10 @@ Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=60, st
         <button class="botao gerar" id="gerar" type="submit" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="5" cy="10.5" rx="2.2" ry="3"/><ellipse cx="9.4" cy="5.6" rx="2.2" ry="3.1"/><ellipse cx="14.6" cy="5.6" rx="2.2" ry="3.1"/><ellipse cx="19" cy="10.5" rx="2.2" ry="3"/><path d="M12 11c3.4 0 6.3 4 6.3 7 0 2.200-1.700 3.200-3.300 2.800-1.100-.3-2-.6-3-.6s-1.900.3-3 .6c-1.600.4-3.300-.6-3.300-2.800 0-3 2.900-7 6.300-7z"/></svg>
           <span id="gerar-texto">Gerar minha combinação</span>
+          <span class="avanco" aria-hidden="true"></span>
         </button>
         <p class="aviso">Simulação gratuita, sem garantia de acerto.</p>
+        <p class="aviso processo">Usamos um processo estatístico avançado. A geração costuma levar poucos segundos.</p>
         <div class="falha" id="falha" role="alert" hidden><p></p><button type="button" class="botao texto" id="tentar">Tentar novamente</button></div>
         <noscript><p class="falha">Para gerar uma combinação, ative o JavaScript do navegador.</p></noscript>
       </form>

@@ -35,7 +35,10 @@ test('execução pendente é acompanhada até ficar pronta', async ({ page }) =>
   await ready(page); let real: any;
   await page.route('**/api/v1/simulations', async (r) => { const a = await r.fetch(); real = await a.json(); await r.fulfill({ status: 202, headers: { 'retry-after': '2' }, json: { id: real.id, status: 'pending', expiresAt: real.expiresAt } }); });
   await page.click('#gerar'); await expect(page.locator('#gerar')).toContainText('Gerando sua combinação…'); await expect(page.locator('#gerar')).toBeDisabled();
-  await expect(page.locator('#resultado')).toBeVisible(); expect((await numbers(page)).map(Number)).toEqual(real.numbers);
+  await expect(page.locator('#form')).toContainText('processo estatístico avançado');
+  const largura = () => page.locator('.avanco').evaluate((e) => e.getBoundingClientRect().width / e.parentElement!.clientWidth);
+  await expect.poll(largura).toBeGreaterThan(0.1); expect(await largura()).toBeLessThan(0.96);
+  await expect(page.locator('#resultado')).toBeVisible(); await expect(page.locator('#gerar')).not.toHaveClass(/concluido/); await expect(page.locator('.avanco')).toHaveCSS('opacity', '0'); expect((await numbers(page)).map(Number)).toEqual(real.numbers);
 });
 
 test('falhas mostram a mensagem certa e preservam a escolha', async ({ page }) => {

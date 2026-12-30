@@ -43,7 +43,10 @@ function showFail(message: string, again: (() => void) | null) {
 }
 const clearErrors = () => { fail.hidden = true; countHelp.hidden = true; count.removeAttribute('aria-invalid'); date.removeAttribute('aria-invalid'); dateHelp.classList.remove('erro'); syncHelp(); };
 const syncHelp = () => { const d = draws.find((x) => x.id === date.value); if (d) dateHelp.textContent = `Concurso ${d.number}`; };
-function busy(on: boolean) { button.disabled = on; label.textContent = on ? 'Gerando sua combinação…' : 'Gerar minha combinação'; form.setAttribute('aria-busy', String(on)); }
+let doneTimer = 0;
+/** Completa a barra do botão sem segurar o resultado, que aparece na hora. */
+function done() { button.classList.add('concluido'); clearTimeout(doneTimer); doneTimer = window.setTimeout(() => button.classList.remove('concluido'), 600); }
+function busy(on: boolean) { if (on) button.classList.remove('concluido'); button.disabled = on; label.textContent = on ? 'Gerando sua combinação…' : 'Gerar minha combinação'; form.setAttribute('aria-busy', String(on)); }
 
 function syncCounts() {
   const ok = draws.find((x) => x.id === date.value)?.supportedNumberCounts ?? [];
@@ -98,7 +101,7 @@ async function generate() {
     }
     if (mine !== action) return;
     if (r.body.status === 'failed') throw { ...r.body.error, retryAfter: 0 };
-    busy(false); render(r.body as Ready);
+    busy(false); done(); render(r.body as Ready);
   } catch (e) {
     if (mine !== action) return;
     const f = e as Failure;
