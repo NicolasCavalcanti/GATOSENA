@@ -12,6 +12,8 @@
 
 Ambientes que não são de produção ficam bloqueados para buscadores.
 
+**Créditos da Netlify.** Cada publicação em produção gasta 15 créditos, e o plano grátis tem 300 por mês, sem recarga. Junte as mudanças em uma publicação só e teste antes em ambiente local. Em 30/12/2026 os créditos acabaram, e a Netlify recusou a publicação com “Skipped due to account credit usage exceeded”. Pela [regra dela](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/), o site também sai do ar quando os créditos terminam, até o ciclo seguinte ou a troca de plano.
+
 ## Google Analytics
 
 Pedido do dono do projeto em 30/12/2026. O contêiner `GTM-NDC3T4Z9` do Tag Manager carrega a propriedade `G-RTJ7WQ3PDG`. O código fica em `src/scripts/consent.ts`, e o contêiner, em `src/lib/env.ts`. Fora de produção, só carrega com a variável `GTM_ID`.
