@@ -16,7 +16,7 @@ import { POST as events } from '../../src/pages/api/events';
 import { ACTIONS } from '../../src/lib/admin-actions';
 import type { Db } from '../../src/lib/db';
 import { cleanup } from '../../src/lib/maintenance';
-import { importHistory, publishHistory } from '../../src/lib/history';
+import { historyView, importHistory, publishHistory } from '../../src/lib/history';
 import { sha256 } from '../../src/lib/crypto';
 import { freshDb, hit, Jar, seedDraw, seedEngine } from './helpers';
 
@@ -228,6 +228,11 @@ describe('histórico', () => {
     expect((await sim()).json.history.status).toBe('unavailable');
     await publishHistory(d, id, 't');
     const a = (await sim()).json; conforms('ReadySimulation', a); expect(a.history).toMatchObject({ sampleSize: 4, exactMatches: { four: 1, five: 1, six: 1 } });
+    // As contagens por dezena saem dos mesmos jogos do resumo.
+    const all = (await historyView(id, Array.from({ length: 60 }, (_, i) => i + 1))) as any, sum = (k: string) => all.numbers.reduce((t: number, x: any) => t + x[k], 0);
+    expect([sum('four'), sum('five'), sum('six')]).toEqual([4, 5, 6]);
+    expect(all.numbers[4]).toEqual({ number: 5, four: 0, five: 1, six: 1 }); expect(all.bestDraws.map((g: any) => g.hits)).toEqual([[1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5]]);
+    expect(a.history.numbers.map((x: any) => x.number)).toEqual(a.numbers);
     await publishHistory(d, await importHistory(d, { ...base, draws: rows.slice(3) }, 't'), 't');
     expect((await sim()).json.history.exactMatches).toEqual({ four: 0, five: 0, six: 0 });
     expect((await hit(readSim, { jar, params: { id: a.id } })).json.history).toEqual(a.history);

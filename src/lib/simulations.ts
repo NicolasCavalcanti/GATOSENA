@@ -5,7 +5,6 @@ import { resolveDraw, snapshotBefore, toSnapshot, type DrawSnapshot } from './dr
 import { activeEngine, type EngineConfig } from './engine/configs';
 import { engineAdapter } from './engine';
 import type { EngineInput } from './engine/types';
-import { env } from './env';
 import { ApiError, MESSAGES, type ErrorCode } from './errors';
 import { historyView, publishedHistoryId } from './history';
 import { limit } from './limits';
@@ -46,23 +45,7 @@ export async function simulationView(e: Execution, requestId: string) {
     const code = e.error_code ?? 'ENGINE_UNAVAILABLE';
     return { ...base, error: { code, message: MESSAGES[code], requestId } };
   }
-  const [history, past] = await Promise.all([historyView(e.history_id), pastDraws(e.numbers!, e.draw.number)]);
-  return { ...base, draw: e.draw, numbers: e.numbers!, numberCount: e.number_count, generatedAt: e.generated_at!.toISOString(), history, ...(past ? { pastDraws: past } : {}) };
-}
-
-/**
- * Confere a combinação com os concursos anteriores ao alvo. Para cada dezena, conta em quantos deles ela estava entre
- * os acertos quando a combinação inteira teve exatamente 4, 5 ou 6.
- */
-export async function pastDraws(numbers: number[], before: number) {
-  const d = await db(), hidden = env.isProduction ? "and source <> 'demo'" : '';
-  const [[all], rows] = await Promise.all([
-    d.query<{ n: number }>(`select count(*)::int n from gs.draws where status = 'drawn' and number < $1 ${hidden}`, [before]),
-    d.query<{ hit: number[] }>(`select hit from (select array(select unnest(numbers) intersect select unnest($2::int[])) hit from gs.draws where status = 'drawn' and number < $1 ${hidden}) x where cardinality(hit) >= 4`, [before, numbers]),
-  ]);
-  if (!all?.n) return null;
-  const count = (n: number, size: number) => rows.filter((r) => r.hit.length === size && r.hit.includes(n)).length;
-  return { sampleSize: all.n, numbers: numbers.map((n) => ({ number: n, four: count(n, 4), five: count(n, 5), six: count(n, 6) })) };
+  return { ...base, draw: e.draw, numbers: e.numbers!, numberCount: e.number_count, generatedAt: e.generated_at!.toISOString(), history: await historyView(e.history_id, e.numbers!) };
 }
 
 /** Encerra uma tentativa. Só age sobre a tentativa ainda pendente, então respostas atrasadas são ignoradas. */

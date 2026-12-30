@@ -26,6 +26,20 @@ for (const width of [360, 390, 768, 1440]) test(`20 dezenas cabem em ${width}px`
   for (const [l, r, w] of boxes) { expect(l).toBeGreaterThanOrEqual(0); expect(r).toBeLessThanOrEqual(width); expect(w).toBeGreaterThan(40); }
 });
 
+test('as contagens dos números e o quadro vêm do mesmo estudo', async ({ page }) => {
+  await ready(page);
+  await page.route('**/api/v1/simulations', async (r) => {
+    const a = await r.fetch(), b = await a.json(), [x, y] = b.numbers;
+    b.history = { status: 'available', numberCount: 6, unit: 'draws', sampleSize: 620, periodStart: '2022-05-10', periodEnd: '2026-12-26', updatedAt: '2026-12-30T12:00:00Z', evaluationType: 'exploratory', notice: 'Estudo exploratório.',
+      exactMatches: { four: 3, five: 1, six: 0 }, numbers: b.numbers.map((n: number) => ({ number: n, four: n === x ? 2 : 0, five: n === y ? 1 : 0, six: 0 })), bestDraws: [{ number: 2725, date: '2024-05-16', hits: [2, 10, 32, 33, 38] }] };
+    await r.fulfill({ status: a.status(), json: b });
+  });
+  await generate(page);
+  await expect(page.locator('#dezenas li').nth(0)).toContainText('Quadra2'); await expect(page.locator('#dezenas li').nth(1)).toContainText('Quina1');
+  await expect(page.locator('#contagem-nota')).toContainText('620 concursos passados'); await expect(page.locator('#historico dd')).toHaveText(['620', '3', '1', '0']);
+  await page.locator('#historico summary').click(); await expect(page.locator('#historico details li')).toHaveText('Concurso 2725, 16/05/2024, quina: 02, 10, 32, 33, 38');
+});
+
 test('mudar a seleção remove o resultado e descarta resposta atrasada', async ({ page }) => {
   await ready(page); await generate(page); await page.selectOption('#quantidade', '7'); await expect(page.locator('#resultado')).toBeHidden();
   await page.route('**/api/v1/simulations', async (r) => { const n = r.request().postDataJSON().numberCount; if (n === 7) await new Promise((x) => setTimeout(x, 900)); await r.continue().catch(() => {}); });

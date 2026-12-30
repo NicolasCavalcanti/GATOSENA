@@ -4,7 +4,8 @@
   python motor/calcular.py              calcula e registra
 
 Variáveis: MOTOR_SITE_URL e MOTOR_TOKEN. MOTOR_TRABALHO define a pasta dos novos snapshots.
-Hiperparâmetros, sementes e regras vêm do pacote em motor/pacote e não são alterados aqui.
+Hiperparâmetros, sementes e regras dos quatro métodos vêm do pacote em motor/pacote e não são alterados aqui.
+O método "selecao", usado no site público, fica em motor/selecao.py e tem versão e hash próprios.
 """
 from __future__ import annotations
 
@@ -21,6 +22,8 @@ import urllib.request
 
 # Modo reprodutível da Intel MKL: mesmo resultado em qualquer processador x86. Precisa valer antes de carregar o torch.
 os.environ["MKL_CBWR"] = "COMPATIBLE"
+
+import selecao
 
 PACOTE = Path(__file__).resolve().parent / "pacote"
 LOTE = 20
@@ -51,11 +54,15 @@ def site(corpo=None):
         raise RuntimeError(f"o site respondeu {e.code}: {e.read(300).decode(errors='replace')}") from e
 
 
+def sha_metodo(metodo: str, pacote_sha: str) -> str:
+    return selecao.sha_regra(pacote_sha) if metodo == "selecao" else pacote_sha
+
+
 def faltantes(tarefa, pacote_sha):
     if not tarefa["draw"]:
         return []
     chave = lambda c: (c["method"], c["ticketSize"], c["candidateSize"])
-    feitas = {chave(c) for c in tarefa["done"] if c["packageSha256"] == pacote_sha}
+    feitas = {chave(c) for c in tarefa["done"] if c["packageSha256"] == sha_metodo(c["method"], pacote_sha)}
     return [c for c in tarefa["combos"] if chave(c) not in feitas]
 
 
@@ -104,14 +111,14 @@ def calcular(tarefa, combos, pasta: Path):
     itens, falhas = [], []
     for c in combos:
         try:
-            r = motor.predict({"contest": tarefa["draw"]["number"], "draw_date": tarefa["draw"]["date"], "method": c["method"],
+            r = selecao.prever(motor, tarefa, c["ticketSize"]) if c["method"] == "selecao" else motor.predict({"contest": tarefa["draw"]["number"], "draw_date": tarefa["draw"]["date"], "method": c["method"],
                                "mode": "snapshot", "ticket_size": c["ticketSize"], "candidate_size": c["candidateSize"]})
         except ValueError as e:
             # Exemplo: dezenas comuns acima do tamanho final. A regra do motor não é contornada.
             falhas.append({**c, "error": str(e)})
             continue
         texto = json.dumps(r, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-        itens.append({"text": texto, "sha256": sha(texto.encode())})
+        itens.append({"method": c["method"], "text": texto, "sha256": sha(texto.encode())})
     return itens, falhas, hash_modelo(modelo), relato
 
 
@@ -146,9 +153,12 @@ def main() -> int:
             execucao = {"versoes": versoes(), "atualizacao": relato and {k: relato[k] for k in
                         ["fit_through_contest", "new_observations", "artifact_sha256", "duration_seconds"]}}
             salvas = 0
-            for i in range(0, len(itens), LOTE):
-                salvas += site({"kind": "predictions", "draw": tarefa["draw"], "snapshotId": tarefa["snapshotId"], "packageSha256": pacote_sha,
-                                "modelSha256": modelo_sha, "runtime": execucao, "items": itens[i:i + LOTE]})["saved"]
+            grupos = [[i for i in itens if i["method"] == "selecao"], [i for i in itens if i["method"] != "selecao"]]
+            for grupo in filter(None, grupos):
+                for i in range(0, len(grupo), LOTE):
+                    salvas += site({"kind": "predictions", "draw": tarefa["draw"], "snapshotId": tarefa["snapshotId"],
+                                    "packageSha256": sha_metodo(grupo[0]["method"], pacote_sha), "modelSha256": modelo_sha, "runtime": execucao,
+                                    "items": [{"text": x["text"], "sha256": x["sha256"]} for x in grupo[i:i + LOTE]]})["saved"]
         except Exception as e:
             site({"kind": "run", "draw": numero, "ok": False, "detail": {"error": str(e)[:400]}})
             raise

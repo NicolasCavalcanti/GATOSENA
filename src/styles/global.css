@@ -105,6 +105,7 @@ img, svg { max-width: 100%; }
 .historico { margin-bottom: 32px; }
 .historico dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 16px; }
 .historico dl div { background: var(--creme); border-radius: 16px; padding: 14px 16px; }
+.historico details { margin: 0 0 16px; } .historico summary { padding: 10px 0; cursor: pointer; font-weight: 600; } .historico details li { font-variant-numeric: tabular-nums; }
 .historico dt { line-height: 1.35; }
 .historico dd { margin: 4px 0 0; font: 700 1.5rem/1.2 var(--corpo); font-variant-numeric: tabular-nums; }
 

@@ -7,10 +7,10 @@ import { audit } from '../settings';
 import type { OfficialResult } from '../source/types';
 import { isIsoDate, spDate } from '../time';
 
-export const METHODS = ['uniform', 'ridge', 'ensemble', 'consensus'] as const;
+export const METHODS = ['selecao', 'uniform', 'ridge', 'ensemble', 'consensus'] as const;
 export type Method = (typeof METHODS)[number];
 export const METHOD_NAMES: Record<Method, string> = {
-  uniform: 'Seleção aleatória de referência', ridge: 'Ridge', ensemble: 'Ensemble', consensus: 'Consenso Ridge + ensemble',
+  selecao: 'Seleção do site', uniform: 'Seleção aleatória de referência', ridge: 'Ridge', ensemble: 'Ensemble', consensus: 'Consenso Ridge + ensemble',
 };
 interface Combo { method: Method; ticketSize: number; candidateSize: number }
 const FEW = 40;
@@ -75,7 +75,7 @@ export async function recordPredictions(body: any) {
       if (req.contest !== now.number || req.draw_date !== now.date || req.mode !== 'snapshot' || !METHODS.includes(req.method)) throw new Error('previsão de outro concurso ou modo');
       if (m.history_last_contest !== data.lastDraw || m.history_csv_sha256 !== historySha) throw new Error('previsão calculada com outro histórico');
       if ((req.method === 'ensemble') !== (typeof r.model_joint_probability === 'number')) throw new Error('probabilidade conjunta incoerente com o método');
-      const needsModel = req.method === 'ensemble' || req.method === 'consensus';
+      const needsModel = req.method === 'ensemble' || req.method === 'consensus' || req.method === 'selecao';
       const [row] = await q.query(
         `insert into gs.predictions (id, draw_number, draw_date, method, mode, ticket_size, candidate_size, engine_version, snapshot_id, history_sha256, package_sha256, model_sha256, numbers, response, response_sha256, runtime)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) on conflict do nothing returning id`,
