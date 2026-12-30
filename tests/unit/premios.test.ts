@@ -36,3 +36,18 @@ test('resposta antiga, com lacuna ou inválida é recusada', async () => {
   await expect(send({ ...later, listaDezenas: ['1'] })).rejects.toThrow('inválido');
   await expect(send({ ...later, listaDezenas: ['01', '02', '03', '04', '05', '06'] })).rejects.toThrow('diverge');
 });
+test('tarefa agendada grava com origem e recusa dados incoerentes', async () => {
+  await d.query(`insert into gs.draws (number, date, scheduled_at, status, numbers, source, confirmed_at) values (3099,'2026-12-15','2026-12-16T00:00Z','drawn','{28,30,33,43,51,57}','admin',now()), (3100, current_date - 1, now() - interval '20 hours', 'upcoming', null, 'admin', now())`);
+  const iso = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const [t] = await d.query('select date::text d from gs.draws where number = 3100');
+  const ok = { numero: 3100, data: t!.d, dezenas: ['10', '2', '33', '41', '50', '60'], via: 'Jornal A e Jornal B', links: ['https://a.test', 'https://b.test'], proxima_data: iso(3), proxima_hora: '21:00', estimativa: 3_500_000, arrecadacao: 100, rateio: { quina_ganhadores: 2, quina_valor: 5 } };
+  const run = async (o: object) => (await d.query('select gs.registrar_resultado($1) r', [JSON.stringify(o)]))[0]!.r;
+  await expect(run({ ...ok, links: ['https://a.test'] })).rejects.toThrow('dois links');
+  await expect(run({ ...ok, dezenas: [1, 1, 2, 3, 4, 5] })).rejects.toThrow('dezenas inválidas');
+  await expect(run({ ...ok, numero: 3101 })).rejects.toThrow('esperado');
+  await expect(run({ ...ok, data: iso(-9) })).rejects.toThrow('diverge');
+  await expect(run({ ...ok, proxima_data: iso(60) })).rejects.toThrow('incoerente');
+  expect(await run(ok)).toBe('concurso 3100 gravado: 2 10 33 41 50 60'); expect(await run(ok)).toContain('3100');
+  await expect(run({ ...ok, dezenas: [1, 2, 3, 4, 5, 6] })).rejects.toThrow('diverge do resultado gravado');
+  expect(await prizeFor({ number: 3101, date: iso(3) })).toMatchObject({ estimated: 3_500_000, via: 'Jornal A e Jornal B' });
+});
