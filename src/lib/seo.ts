@@ -13,7 +13,7 @@ export const INDEXABLE = [
 /** Conta do AdSense, pública por natureza. A mesma de public/ads.txt. */
 export const ADSENSE_ACCOUNT = 'ca-pub-3627969882208320';
 /** Data da última mudança relevante de conteúdo. Atualize ao editar os textos. */
-export const CONTENT_UPDATED = '2026-12-29';
+export const CONTENT_UPDATED = '2026-12-30';
 
 const id = (x: string) => `${env.siteUrl}/#${x}`;
 export const organization = () => ({
@@ -43,9 +43,9 @@ export const breadcrumb = (name: string, path: string) => ({
 export const FAQ = [
   { q: 'Como usar o GatoSena?', a: 'Escolha a data do sorteio e a quantidade de dezenas. Toque em “Gerar minha combinação” para ver e copiar os números.' },
   { q: 'O GatoSena registra uma aposta?', a: 'Não. O site gera uma simulação. A combinação exibida não é um bilhete nem um comprovante de aposta.' },
-  { q: 'O que mostram os resultados históricos?', a: 'O algoritmo indicou um jogo para cada concurso do período, usando só os sorteios anteriores. O quadro mostra quantos desses jogos acertaram quatro, cinco ou seis números. Não é uma previsão do próximo resultado.' },
+  { q: 'O que mostram os resultados históricos?', a: 'Mostram em quantos concursos já realizados a combinação exibida coincidiu com quatro, cinco ou seis números sorteados, e quais números acertaram em cada um. Não são uma previsão do próximo resultado.' },
   { q: 'Como o GatoSena escolhe os números?', a: 'Modelos estatísticos geram cerca de 3 mil combinações candidatas. Entre elas, o site escolhe a que mais acertou em sorteios anteriores: primeiro conta a sena, depois a quina e depois a quadra. Isso não aumenta a chance no próximo sorteio, que é igual para qualquer combinação do mesmo tamanho.' },
-  { q: 'Por que o histórico pode estar indisponível?', a: 'O resumo só é exibido quando existe uma avaliação validada para a quantidade de dezenas e a configuração utilizadas.' },
+  { q: 'Por que o histórico pode estar indisponível?', a: 'O resumo só aparece quando há resultados oficiais gravados e quando os totais conferem com a contagem de cada número.' },
   { q: 'Por que posso receber os mesmos números ao repetir?', a: 'A mesma configuração preserva a combinação calculada. Copiar, baixar ou compartilhar também mantém os números que você viu.' },
   { q: 'Como compartilhar?', a: 'Use as opções abaixo da combinação para copiar um link, abrir o WhatsApp, compartilhar pelo dispositivo ou baixar uma imagem.' },
   { q: 'Preciso pagar?', a: 'A simulação é gratuita. Um eventual apoio ao projeto é voluntário e não muda o resultado.' },

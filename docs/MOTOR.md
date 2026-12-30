@@ -34,7 +34,18 @@ Versão `gatosena-selecao-1`, definida pelo dono do projeto em 30/12/2026:
 
 Os quatro métodos do pacote continuam iguais. A seleção tem hash próprio, que junta o hash do pacote e o de `selecao.py`. Uma mudança na regra gera novos registros, sem alterar os anteriores.
 
-O histórico da combinação escolhida é alto por construção, porque serviu para escolher. Por isso, o site mostra o estudo: um jogo por concurso de 2480 a 3099, escolhido só com os sorteios anteriores. A contagem abaixo de cada número sai dos mesmos 620 jogos do quadro. Somadas as 60 dezenas, ela dá 4 vezes as quadras, 5 vezes as quinas e 6 vezes as senas. Nesse estudo, a média de acertos ficou perto da seleção aleatória, sem vantagem demonstrada.
+## Resultados históricos no site
+
+Regra definida pelo dono do projeto em 30/12/2026. Ela substitui o estudo de jogos simulados que a seção 8 do requisito original previa para esse quadro.
+
+1. **Base única.** Os contadores abaixo das dezenas e os totais do quadro comparam a combinação exibida com os mesmos concursos: todos os que estavam no banco quando ela foi calculada. É a mesma base usada na escolha.
+2. **Classificação.** Cada concurso conta uma vez, pela quantidade exata de dezenas em comum: 4 é quadra, 5 é quina e 6 é sena. Uma sena não soma também em quina ou quadra, e as várias apostas simples dentro de um jogo maior não são contadas.
+3. **Soma obrigatória.** A soma dos contadores é 4 vezes o total de quadras, 5 vezes o de quinas e 6 vezes o de senas. `src/lib/history.ts` calcula os totais por um caminho e os contadores por outro. Se a soma não fechar, o site registra `history_failed` e mostra o histórico como indisponível, sem números.
+4. **Conferência com o motor.** Uma previsão da seleção do site só é gravada se os acertos informados pelo motor forem iguais aos contados pelo site.
+
+Esses totais são altos porque o histórico serviu para escolher a combinação. O site diz isso junto do quadro. A avaliação interna, que escolhe cada jogo só com os sorteios anteriores, fica em `/admin`: em 620 concursos (2480 a 3099), a média de acertos ficou perto da seleção aleatória, sem vantagem demonstrada.
+
+## Consenso e medidas do painel
 
 No consenso, `ticket_size` é o jogo final e `candidate_size` é quantas dezenas cada modelo oferece. O padrão é o mesmo valor nos dois. Outras combinações, como 7 finais com 9 candidatos, são adicionadas em `/admin`. Se houver mais dezenas comuns que vagas, o motor recusa, e o painel mostra a combinação como inviável.
 
@@ -47,7 +58,7 @@ O painel mostra três medidas separadas: a probabilidade matemática, a estimati
 3. Em banco novo, rode `python motor/iniciar.py --resultados` uma vez para carregar os 3.099 concursos do pacote.
 4. Em `/admin`, confirme o próximo concurso e rode o processo do motor.
 5. Cadastre a versão com o adaptador “Previsões registradas” e o método Seleção do site. Homologue e publique.
-6. Rode `python motor/iniciar.py --avaliacao VERSAO` (cerca de 4 minutos) e publique o histórico de cada quantidade, se quiser mostrá-lo.
+6. Rode `python motor/iniciar.py --avaliacao VERSAO` (cerca de 4 minutos), se quiser a avaliação interna do algoritmo no painel. Ela não aparece no site.
 
 O GitHub desliga tarefas agendadas de repositórios públicos depois de 60 dias sem atividade. O painel avisa quando falta o cálculo do próximo concurso.
 

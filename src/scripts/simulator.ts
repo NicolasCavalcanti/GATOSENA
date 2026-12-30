@@ -2,7 +2,14 @@ import { measure } from './consent';
 import { copyText, removeLink, saveLink } from './links';
 
 interface Draw { id: string; number: number; date: string; supportedNumberCounts: number[] }
-interface History { status: 'available' | 'unavailable'; notice: string; sampleSize?: number; periodStart?: string; periodEnd?: string; updatedAt?: string; exactMatches?: { four: number; five: number; six: number }; numberCount?: number; numbers?: { number: number; four: number; five: number; six: number }[]; bestDraws?: { number: number; date: string; hits: number[] }[] }
+interface History {
+  status: 'available' | 'unavailable'; notice: string;
+  numberCount?: number; sampleSize?: number; periodStart?: string; periodEnd?: string; updatedAt?: string;
+  exactMatches?: Record<Tier, number>; numbers?: ({ number: number } & Record<Tier, number>)[]; draws?: { number: number; date: string; hits: number[] }[];
+}
+type Tier = 'four' | 'five' | 'six';
+/** Mesma ordem nos contadores de cada dezena, nos totais e nas listas de concursos. */
+const TIERS: { key: Tier; name: string; size: number }[] = [{ key: 'four', name: 'Quadra', size: 4 }, { key: 'five', name: 'Quina', size: 5 }, { key: 'six', name: 'Sena', size: 6 }];
 interface Ready { id: string; status: 'ready'; draw: { number: number; date: string }; numbers: number[]; numberCount: number; expiresAt: string; history: History }
 interface Failure { code: string; message: string; fields?: Record<string, string>; retryAfter: number }
 
@@ -13,6 +20,8 @@ const fail = $('falha'), failText = fail.querySelector('p')!, retry = $('tentar'
 const result = $('resultado'), history = $('historico'), panel = $('opcoes'), opener = $('abrir-opcoes'), status = $('estado');
 const pad = (n: number) => String(n).padStart(2, '0');
 const br = (d: string) => d.slice(0, 10).split('-').reverse().join('/');
+const fmt = (n: number) => n.toLocaleString('pt-BR');
+const el = (tag: string, cls: string, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
 const wait = (ms: number, s: AbortSignal) => new Promise<void>((ok, no) => { const t = setTimeout(ok, ms); s.addEventListener('abort', () => { clearTimeout(t); no(s.reason); }, { once: true }); });
 
 let draws: Draw[] = [];
@@ -123,14 +132,13 @@ function render(r: Ready) {
   $('resultado-contexto').textContent = `Concurso ${r.draw.number}, ${br(r.draw.date)}, ${r.numberCount} dezenas`;
   const list = $('dezenas');
   list.style.setProperty('--largo', r.numberCount <= 9 ? String(r.numberCount) : r.numberCount <= 12 ? '6' : r.numberCount <= 16 ? '8' : '10');
-  const el = (tag: string, cls: string, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
   const h = r.history;
   list.replaceChildren(...r.numbers.map((n) => {
     const li = document.createElement('li'), c = h.numbers?.find((x) => x.number === n);
     li.append(el('span', 'bola', pad(n)));
     // O check só aparece quando houve ao menos uma ocorrência.
-    if (c) for (const [name, times] of [['Quadra', c.four], ['Quina', c.five], ['Sena', c.six]] as const) {
-      const line = el('span', times ? 'vez' : 'vez zero'), mark = el('span', 'marca', times ? '✓' : '–');
+    if (c) for (const { key, name } of TIERS) {
+      const times = c[key], line = el('span', times ? 'vez' : 'vez zero'), mark = el('span', 'marca', times ? '✓' : '–');
       mark.setAttribute('aria-hidden', 'true');
       line.append(mark, el('span', 'so-leitor', 'Presente em '), el('span', '', name), el('strong', '', String(times)), el('span', 'so-leitor', times === 1 ? 'vez' : 'vezes'));
       li.append(line);
@@ -138,7 +146,7 @@ function render(r: Ready) {
     return li;
   }));
   const note = $('contagem-nota'); note.hidden = !h.numbers;
-  if (h.numbers) note.textContent = `Testamos o algoritmo em ${h.sampleSize!.toLocaleString('pt-BR')} concursos passados, com um jogo indicado para cada um. Abaixo de cada número está em quantos desses jogos ele esteve entre os acertos, quando o jogo fez quadra, quina ou sena. Os totais estão no quadro abaixo.`;
+  if (h.numbers) note.textContent = `Conferimos esta combinação com os ${fmt(h.sampleSize!)} concursos já realizados. Abaixo de cada número está em quantos deles ele ajudou a formar quadra, quina ou sena. O quadro abaixo mostra os totais e os concursos.`;
   renderHistory(r.history);
   result.hidden = history.hidden = false;
   $('resultado-titulo').focus({ preventScroll: true });
@@ -146,21 +154,33 @@ function render(r: Ready) {
   measure('simulation_succeeded', '', r.id);
   if (referred) measure('referred_simulation_completed', '', r.id);
 }
+/** Totais e concursos da mesma combinação e da mesma base dos contadores mostrados abaixo das dezenas. */
 function renderHistory(h: History) {
-  const body = $('historico-corpo'), p = (t: string) => Object.assign(document.createElement('p'), { textContent: t });
-  if (h.status !== 'available') return body.replaceChildren(p(h.notice));
+  const body = $('historico-corpo');
+  if (h.status !== 'available') return body.replaceChildren(el('p', '', h.notice));
   const dl = document.createElement('dl');
-  const m = h.exactMatches!;
-  const rows: [string, string][] = [['Jogos indicados no teste', String(h.sampleSize)], ['Fizeram quadra', String(m.four)], ['Fizeram quina', String(m.five)], ['Fizeram sena', String(m.six)]];
-  for (const [t, v] of rows) { const d = document.createElement('div'); d.append(Object.assign(document.createElement('dt'), { textContent: t }), Object.assign(document.createElement('dd'), { textContent: v })); dl.append(d); }
-  const parts: Node[] = [p(`O algoritmo indicou um jogo de ${h.numberCount} dezenas para cada um dos ${h.sampleSize} concursos de ${br(h.periodStart!)} a ${br(h.periodEnd!)}, usando só os sorteios anteriores a cada data. Depois conferimos cada jogo com o resultado.`), dl];
-  if (h.bestDraws!.length) {
-    const box = document.createElement('details'), list = document.createElement('ul');
-    list.append(...h.bestDraws!.map((g) => Object.assign(document.createElement('li'), { textContent: `Concurso ${g.number}, ${br(g.date)}, ${g.hits.length === 6 ? 'sena' : 'quina'}: ${g.hits.map(pad).join(', ')}` })));
-    box.append(Object.assign(document.createElement('summary'), { textContent: 'Ver os números acertados nas quinas e senas' }), list); parts.push(box);
-  }
-  parts.push(p('Cada quadra conta para quatro números, e cada quina para cinco. O jogo indicado muda a cada concurso, então parte desses acertos é de números que não estão na sua combinação.'), p(h.notice), p(`Atualizado em ${br(h.updatedAt!)}.`));
-  body.replaceChildren(...parts);
+  const tile = (t: string, v: number) => { const d = document.createElement('div'); d.append(el('dt', '', t), el('dd', '', fmt(v))); dl.append(d); };
+  tile('Concursos conferidos', h.sampleSize!);
+  for (const t of TIERS) tile(`Com ${t.name.toLowerCase()} (${t.size}\u00a0números)`, h.exactMatches![t.key]);
+  body.replaceChildren(
+    el('p', '', `Comparamos as ${h.numberCount} dezenas acima com os ${fmt(h.sampleSize!)} concursos realizados de ${br(h.periodStart!)} a ${br(h.periodEnd!)}. Cada concurso conta uma vez só, pela quantidade de números que coincidiram.`), dl,
+    ...TIERS.filter((t) => h.exactMatches![t.key]).map((t) => tierList(t, h.draws!.filter((d) => d.hits.length === t.size))),
+    el('p', '', h.notice), el('p', '', `Atualizado em ${br(h.updatedAt!)}.`));
+}
+/** Lista dos concursos de uma faixa, com os números acertados em cada um. */
+function tierList({ name, size }: (typeof TIERS)[number], draws: NonNullable<History['draws']>) {
+  const box = document.createElement('details'), list = el('ul', draws.length > 8 ? 'concursos rolar-lista' : 'concursos'), n = draws.length;
+  box.open = n <= 8;
+  if (n > 8) { list.tabIndex = 0; list.setAttribute('aria-label', `Concursos com ${name.toLowerCase()}`); }
+  list.append(...draws.map((d) => {
+    const li = document.createElement('li'), hits = el('span', 'acertos');
+    d.hits.forEach((x) => hits.append(el('span', '', pad(x)), ' '));
+    li.append(el('span', '', `Concurso ${d.number}, ${br(d.date)}: `), hits);
+    return li;
+  }));
+  box.append(el('summary', '', `${name}: ${fmt(n)} ${n === 1 ? 'concurso' : 'concursos'}`),
+    el('p', '', `${fmt(n)} ${n === 1 ? 'concurso' : 'concursos'} × ${size} números = ${fmt(n * size)}, a mesma soma das ${name.toLowerCase()}s abaixo das dezenas.`), list);
+  return box;
 }
 
 const message = (r: Ready, url: string) => `Minha combinação no GatoSena para a Mega-Sena de ${br(r.draw.date)}: ${r.numbers.map(pad).join(', ')}. Vai que é o meu dia!${url ? ` ${url}` : ''}`;

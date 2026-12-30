@@ -6,7 +6,7 @@ import { activeEngine, type EngineConfig } from './engine/configs';
 import { engineAdapter } from './engine';
 import type { EngineInput } from './engine/types';
 import { ApiError, MESSAGES, type ErrorCode } from './errors';
-import { historyView, publishedHistoryId } from './history';
+import { combinationHistory, publishedHistoryId } from './history';
 import { limit } from './limits';
 import { track } from './metrics';
 import { normalizeNumbers } from './numbers';
@@ -45,7 +45,7 @@ export async function simulationView(e: Execution, requestId: string) {
     const code = e.error_code ?? 'ENGINE_UNAVAILABLE';
     return { ...base, error: { code, message: MESSAGES[code], requestId } };
   }
-  return { ...base, draw: e.draw, numbers: e.numbers!, numberCount: e.number_count, generatedAt: e.generated_at!.toISOString(), history: await historyView(e.history_id, e.numbers!) };
+  return { ...base, draw: e.draw, numbers: e.numbers!, numberCount: e.number_count, generatedAt: e.generated_at!.toISOString(), history: await combinationHistory(e.result_id) };
 }
 
 /** Encerra uma tentativa. Só age sobre a tentativa ainda pendente, então respostas atrasadas são ignoradas. */

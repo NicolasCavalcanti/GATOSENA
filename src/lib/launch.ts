@@ -12,8 +12,9 @@ export async function launchPending(): Promise<string[]> {
     const [c] = await d.query(`select d.number, (select count(*)::int from gs.predictions x where x.draw_number = d.number and x.draw_date = d.date and x.method = $1 and x.candidate_size = x.ticket_size) n from gs.draws d where d.status = 'upcoming' order by d.number limit 1`, [r.m]);
     if (c && c.n < 15) p.push(`O motor ainda não calculou o concurso ${c.number} (${c.n} de 15 quantidades).`);
   }
-  const [h] = await d.query('select count(*)::int n from gs.history_snapshots where published');
-  if (!h!.n) p.push('Nenhum histórico validado publicado. O site informa a indisponibilidade.');
+  const [h] = await d.query(`select count(*)::int n, coalesce(max(number), 0) m from gs.draws where status = 'drawn' and source <> 'demo'`);
+  if (!h!.n) p.push('Nenhum resultado oficial gravado. O site informa que o histórico está indisponível.');
+  else if (h!.n < h!.m) p.push(`Faltam ${h!.m - h!.n} resultados de concursos anteriores. A conferência histórica das combinações fica incompleta.`);
   const [u] = await d.query(`select 1 from gs.draws where status = 'upcoming' and scheduled_at > now()`);
   if (!u) p.push('Nenhum concurso futuro com horário confirmado.');
   if (!env.operator.name) p.push('OPERATOR_NAME não definido: termos e privacidade ficam sem o responsável pelos dados pessoais.');

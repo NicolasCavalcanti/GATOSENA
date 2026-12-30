@@ -18,12 +18,13 @@ const day = addDays(spDate(), 2);
 let d: Db;
 const send = (body: unknown) => hit(POST, { method: 'POST', headers, body });
 /** Resposta com o formato do motor; as dezenas são de teste. */
-const answer = (o: { method?: string; size?: number; date?: string; last?: number; joint?: number | null; hash?: string; first?: number } = {}) => {
+const answer = (o: { method?: string; size?: number; date?: string; last?: number; joint?: number | null; hash?: string; first?: number; decision?: object } = {}) => {
   const size = o.size ?? 6, method = o.method ?? 'ridge';
   const text = JSON.stringify({
     engine_version: '1.0.0', request: { contest: 3100, draw_date: o.date ?? day, method, mode: 'snapshot', ticket_size: size, candidate_size: size },
     selected_numbers: Array.from({ length: size }, (_, i) => i + (o.first ?? 1)), model_joint_probability: o.joint ?? null,
     metadata: { history_last_contest: o.last ?? 3099, history_csv_sha256: o.hash ?? sha256(csv) },
+    ...(o.decision ? { decision: o.decision } : {}),
   });
   return { text, sha256: sha256(text) };
 };
@@ -66,6 +67,15 @@ test('recusa hash, histórico, data ou probabilidade incoerentes', async () => {
     expect((await batch([answer({ size: 8 }), bad])).status).toBe(422);
   }
   expect(await d.query('select 1 from gs.predictions')).toHaveLength(0);
+});
+test('a seleção do site só entra com o histórico igual ao dos resultados oficiais', async () => {
+  const mine = [1, 2, 3, 4, 5, 6, 7], at = (n: number) => list.filter((x) => x.numbers.filter((y) => mine.includes(y)).length === n).length;
+  const hits = { six: at(6), five: at(5), four: at(4) }, one = (past_hits: object, past_draws = 3099) => answer({ method: 'selecao', size: 7, decision: { past_hits, past_draws } });
+  expect(hits.four).toBeGreaterThan(0);
+  for (const bad of [answer({ method: 'selecao', size: 7 }), one({ ...hits, four: hits.four + 1 }), one({ ...hits, five: hits.five + 1 }), one({ ...hits, six: 1 + hits.six }), one(hits, 3098)]) {
+    const r = await batch([bad]); expect(r.status).toBe(422); expect(r.json.error).toContain('acertos históricos');
+  }
+  expect((await batch([one(hits)])).json).toEqual({ saved: 1, repeated: 0 });
 });
 test('depois do horário do sorteio não entra previsão', async () => {
   const { json: t } = await hit(GET, { headers });
