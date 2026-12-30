@@ -21,7 +21,7 @@ Data: 29/12/2026. Responsável pela execução: Claude Code. Ambiente: servidor 
 | CA03 | Atendido | 30 versões em SVG e PNG, ícones e `favicon.ico` |
 | CA04 | Atendido | Teste no navegador conta exatamente dois campos |
 | CA05 | Atendido | Testes de data vencida, encerrada e alterada. Falta operar com a fonte real |
-| CA06 | Atendido | Motor PayDay 1.0.0 integrado. Os 15 tamanhos do Ridge foram homologados em ambiente local |
+| CA06 | Atendido | Motor PayDay 1.0.0 integrado. Os 15 tamanhos do Ridge foram homologados em ambiente local. Desde 30/12/2026, o público recebe a seleção do site (docs/MOTOR.md) |
 | CA07 | Atendido | Teste dos 15 tamanhos, com o motor real e com o programa de teste |
 | CA08 | Atendido | Teste compara tela, cópia, mensagem e página. A imagem usa o mesmo registro |
 | CA09 | Atendido | Testes de 409 e 503 |
@@ -29,7 +29,7 @@ Data: 29/12/2026. Responsável pela execução: Claude Code. Ambiente: servidor 
 | CA11 | Atendido | Quatro pedidos simultâneos executam o motor uma vez |
 | CA12 | Atendido | Teste com nova versão e nova base. O banco recusa reescrita |
 | CA13 | Atendido | Teste das respostas. Nada interno é importado pelo código do navegador |
-| CA14 | Atendido | Avaliação do Ridge de 6 a 20 dezenas importada em ambiente local, com contagens iguais às do motor. Estudo exploratório |
+| CA14 | Atendido | Avaliação da seleção do site de 6 a 20 dezenas, com contagens iguais às do motor. Estudo exploratório |
 | CA15 | Atendido | Restrição no banco e teste com zeros |
 | CA16 | Atendido | Teste de histórico ausente |
 | CA17 | Atendido | 6, 9, 15 e 20 vistos nos três formatos. Teste geométrico de 6 a 20 |

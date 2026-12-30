@@ -16,14 +16,23 @@ export async function publishedHistoryId(q: Queryable, configId: string, count: 
   const [h] = await q.query('select id from gs.history_snapshots where published and engine_config_id = $1 and number_count = $2', [configId, count]);
   return h?.id ?? null;
 }
-export async function historyView(id: string | null) {
+/**
+ * Resumo do estudo e contagem por dezena. As duas saem dos mesmos jogos: para cada dezena exibida, em quantos deles
+ * ela estava entre os acertos quando o jogo indicado teve exatamente 4, 5 ou 6 coincidências.
+ */
+export async function historyView(id: string | null, numbers: number[]) {
   const [h] = id ? await (await db()).query('select * from gs.history_snapshots where id = $1', [id]) : [];
   if (!h) return { status: 'unavailable' as const, notice: UNAVAILABLE };
+  const games = await (await db()).query<{ number: number; date: string; matches: number; hit: number[] }>(
+    `select draw_number number, draw_date date, matches, array(select unnest(selection) intersect select unnest(official) order by 1) hit from gs.history_draws where history_id = $1 and matches >= 4 order by draw_number`, [id]);
+  const times = (n: number, m: number) => games.filter((g) => g.matches === m && g.hit.includes(n)).length;
   return {
     status: 'available' as const, numberCount: h.number_count as number, unit: 'draws' as const, sampleSize: h.sample_size as number,
     periodStart: h.period_start as string, periodEnd: h.period_end as string, updatedAt: (h.created_at as Date).toISOString(),
     evaluationType: h.evaluation_type as EvaluationType,
     exactMatches: { four: h.matches[4] as number, five: h.matches[5] as number, six: h.matches[6] as number },
+    numbers: numbers.map((n) => ({ number: n, four: times(n, 4), five: times(n, 5), six: times(n, 6) })),
+    bestDraws: games.filter((g) => g.matches >= 5).map((g) => ({ number: g.number, date: g.date, hits: g.hit })),
     notice: NOTICES[h.evaluation_type as EvaluationType],
   };
 }

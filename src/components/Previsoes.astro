@@ -8,7 +8,7 @@ const d = await db(), p = Astro.url.searchParams;
 const one = (v: string | null, ok: number[], def: number) => (ok.includes(Number(v)) ? Number(v) : def);
 const draws = (await d.query('select draw_number n, max(draw_date)::date dt, count(*)::int c from gs.predictions group by 1 order by 1 desc limit 30')) as any[];
 const draw = one(p.get('concurso'), draws.map((x) => x.n), draws[0]?.n ?? 0);
-const method = (METHODS as readonly string[]).includes(p.get('metodo') ?? '') ? (p.get('metodo') as Method) : 'ridge';
+const method = (METHODS as readonly string[]).includes(p.get('metodo') ?? '') ? (p.get('metodo') as Method) : 'selecao';
 const size = one(p.get('dezenas'), COUNTS, 6);
 const candidates = method === 'consensus' ? one(p.get('candidatos'), COUNTS, size) : size;
 const [row] = await d.query('select p.*, s.hits, s.actual, s.prize_counts from gs.predictions p left join gs.prediction_scores s on s.prediction_id = p.id where draw_number = $1 and method = $2 and ticket_size = $3 and candidate_size = $4 order by p.created_at desc limit 1', [draw, method, size, candidates]);
@@ -41,6 +41,7 @@ const when = (v: Date) => `${brDate(spDate(v))} ${spTime(v)}`;
     </dl>
     {method === 'consensus' && <details><summary>Pontos por dezena</summary><div class="rolar" tabindex="0" role="region" aria-label="Pontos por dezena"><table><thead><tr><th>Dezena</th><th>Escolhida</th><th>Ensemble</th><th>Ridge</th><th>Consenso</th></tr></thead><tbody>
       {r.decision.details.map((x: any) => <tr><td>{pad(x.number)}</td><td>{x.selected ? 'sim' : 'não'}</td><td>{num(x.ensemble_borda)}</td><td>{num(x.ridge_borda)}</td><td>{num(x.consensus_score)}</td></tr>)}</tbody></table></div></details>}
+    {method === 'selecao' && <p>Escolhida entre {num(r.decision.candidates_evaluated)} candidatas do Ridge, do ensemble e do consenso. Veio da lista {METHOD_NAMES[r.decision.source_model as Method]}, posição {num(r.decision.source_position)}. Nos {num(r.decision.past_draws)} concursos anteriores: {r.decision.past_hits.six} sena, {r.decision.past_hits.five} quina e {r.decision.past_hits.four} quadra. Essa contagem serviu para escolher, então é alta por construção e não mede chance futura.</p>}
     <p>Registrada em {when(row!.created_at)}, antes do sorteio de {brDate(row!.draw_date)}. Motor {row!.engine_version}, histórico até o concurso {r.metadata.history_last_contest}.
       {row!.hits === null ? ' Resultado ainda não conferido.' : ` Resultado: ${row!.actual.map(pad).join(' ')}. Acertos: ${row!.hits}. Combinações premiadas no jogo completo: ${row!.prize_counts.sena} sena, ${row!.prize_counts.quina} quina, ${row!.prize_counts.quadra} quadra.`}</p>
     <details><summary>Hashes de auditoria</summary><ul class="hashes"><li>Histórico: {row!.history_sha256}</li><li>Pacote do motor: {row!.package_sha256}</li><li>Modelos: {row!.model_sha256 ?? 'este método não usa o snapshot do ensemble'}</li><li>Resposta: {row!.response_sha256}</li></ul></details>

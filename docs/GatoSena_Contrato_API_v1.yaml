@@ -307,7 +307,7 @@ components:
     AvailableHistory:
       type: object
       additionalProperties: false
-      required: [status, numberCount, unit, sampleSize, periodStart, periodEnd, updatedAt, evaluationType, exactMatches, notice]
+      required: [status, numberCount, unit, sampleSize, periodStart, periodEnd, updatedAt, evaluationType, exactMatches, numbers, bestDraws, notice]
       description: Uma seleção por concurso; contagens exatas não são número de prêmios. Soma das três contagens <= sampleSize; periodStart <= periodEnd. numberCount deve corresponder à execução que contém este resumo. updatedAt refere-se ao resumo congelado, não à consulta atual.
       properties:
         status: {type: string, const: available}
@@ -326,6 +326,22 @@ components:
             four: {type: integer, minimum: 0}
             five: {type: integer, minimum: 0}
             six: {type: integer, minimum: 0}
+        numbers:
+          type: array
+          description: Para cada dezena da combinação, em quantos jogos do estudo ela estava entre os acertos quando o jogo teve exatamente 4, 5 ou 6 coincidências. Sai dos mesmos jogos de exactMatches.
+          items:
+            type: object
+            additionalProperties: false
+            required: [number, four, five, six]
+            properties: {number: {type: integer, minimum: 1, maximum: 60}, four: {type: integer, minimum: 0}, five: {type: integer, minimum: 0}, six: {type: integer, minimum: 0}}
+        bestDraws:
+          type: array
+          description: Concursos do estudo com 5 ou 6 coincidências e as dezenas acertadas em cada um.
+          items:
+            type: object
+            additionalProperties: false
+            required: [number, date, hits]
+            properties: {number: {type: integer, minimum: 1}, date: {type: string, format: date}, hits: {type: array, minItems: 5, maxItems: 6, items: {type: integer, minimum: 1, maximum: 60}}}
         notice: {type: string, minLength: 1, description: Explica amostra e natureza da avaliação; em retrospectiva/exploratória informa a limitação expressamente.}
     UnavailableHistory:
       type: object
@@ -363,20 +379,6 @@ components:
         generatedAt: {type: string, format: date-time}
         expiresAt: {type: string, format: date-time}
         history: {$ref: '#/components/schemas/History'}
-        pastDraws:
-          type: object
-          additionalProperties: false
-          required: [sampleSize, numbers]
-          description: Conferência desta combinação com os concursos anteriores. Por dezena, em quantos deles ela estava entre os acertos quando a combinação teve exatamente 4, 5 ou 6.
-          properties:
-            sampleSize: {type: integer, minimum: 1}
-            numbers:
-              type: array
-              items:
-                type: object
-                additionalProperties: false
-                required: [number, four, five, six]
-                properties: {number: {type: integer, minimum: 1, maximum: 60}, four: {type: integer, minimum: 0}, five: {type: integer, minimum: 0}, six: {type: integer, minimum: 0}}
     FailedSimulation:
       type: object
       additionalProperties: false

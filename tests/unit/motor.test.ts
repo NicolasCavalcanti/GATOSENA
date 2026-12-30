@@ -46,7 +46,7 @@ test('sem credencial, o canal não existe', async () => {
 test('entrega o histórico idêntico ao do pacote e todas as combinações', async () => {
   const { json: t } = await hit(GET, { headers });
   expect(t.csv).toBe(csv); expect(t.historySha256).toBe(sha256(csv)); expect(t.draw).toEqual({ number: 3100, date: day });
-  expect(t.combos).toHaveLength(61); expect(t.combos.at(-1)).toEqual({ method: 'consensus', ticketSize: 7, candidateSize: 9 });
+  expect(t.combos).toHaveLength(76); expect(t.combos.at(-1)).toEqual({ method: 'consensus', ticketSize: 7, candidateSize: 9 });
   expect((await send({ kind: 'bootstrap', results: list })).status).toBe(422);
 });
 test('registra uma vez, não altera depois e serve a previsão pelo adaptador', async () => {
@@ -88,7 +88,7 @@ test('grava acertos só quando conferem com o resultado oficial', async () => {
 test('consenso inviável não é repetido com o mesmo histórico', async () => {
   const { json: t } = await hit(GET, { headers });
   await send({ kind: 'run', draw: 3100, ok: true, snapshotId: t.snapshotId, detail: { failures: [{ method: 'consensus', ticketSize: 7, candidateSize: 9, error: 'inviável' }] } });
-  expect((await hit(GET, { headers })).json.combos).toHaveLength(60);
+  expect((await hit(GET, { headers })).json.combos).toHaveLength(75);
 });
 test('o leitor da CAIXA entende a resposta oficial arquivada no pacote', () => {
   const r = parseCaixa(JSON.parse(readFileSync(`${PACK}/reference/caixa_latest_20261229.json`, 'utf8')));

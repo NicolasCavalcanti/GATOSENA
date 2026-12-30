@@ -17,6 +17,7 @@ import sys
 import tempfile
 
 from calcular import PACOTE, conferir_pacote, site
+from selecao import VERSAO, escolher
 
 
 def concursos():
@@ -24,7 +25,7 @@ def concursos():
         return [{"number": int(r["contest"]), "date": r["date"], "numbers": [int(r[f"n{i}"]) for i in range(1, 7)]} for r in csv.DictReader(f)]
 
 
-def avaliar(tamanho: int):
+def avaliar(tamanho: int, metodo: str):
     import numpy as np
     from payday_engine.backtest import replay_backtest
     with tempfile.TemporaryDirectory() as t:
@@ -32,14 +33,27 @@ def avaliar(tamanho: int):
         resumo = replay_backtest(PACOTE / "assets", ticket_size=tamanho, output_directory=saida)
         with np.load(saida / "tickets.npz", allow_pickle=False) as z:
             metodos = [str(m) for m in z["methods"]]
-            return tamanho, resumo["metrics"], {m: z["tickets"][i].tolist() for i, m in enumerate(metodos)}, z["contests"].tolist()
+            bilhetes, numeros = {m: z["tickets"][i].tolist() for i, m in enumerate(metodos)}, z["contests"].tolist()
+    metricas = {m: v["draws_by_exact_hits"] for m, v in resumo["metrics"].items()}
+    if metodo == "selecao":
+        # Cada concurso só usa os resultados anteriores a ele, com as distribuições arquivadas antes do sorteio.
+        alvos = np.zeros((numeros[-1], 60), dtype=np.int32)
+        for c in concursos():
+            alvos[c["number"] - 1, np.array(c["numbers"]) - 1] = 1
+        with np.load(PACOTE / "assets/backtest/history_620.npz", allow_pickle=False) as z:
+            ridge, ensemble = z["ridge_marginals"], z["ensemble_marginals"]
+        bilhetes["selecao"] = [escolher(alvos[:n - 1], ridge[i], ensemble[i], {m: bilhetes[m][i] for m in ("ridge", "ensemble", "consensus")}, tamanho)["selected_numbers"]
+                               for i, n in enumerate(numeros)]
+        acertos = [int(alvos[n - 1, np.array(b) - 1].sum()) for n, b in zip(numeros, bilhetes["selecao"])]
+        metricas["selecao"] = np.bincount(acertos, minlength=7).tolist()
+    return tamanho, metricas, bilhetes, numeros
 
 
 def main() -> int:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--resultados", action="store_true")
     a.add_argument("--avaliacao", metavar="VERSAO")
-    a.add_argument("--metodo", default="ridge", choices=["uniform", "ridge", "ensemble", "consensus"])
+    a.add_argument("--metodo", default="selecao", choices=["uniform", "ridge", "ensemble", "consensus", "selecao"])
     args = a.parse_args()
     conferir_pacote()
     lista = concursos()
@@ -48,12 +62,12 @@ def main() -> int:
     if args.avaliacao:
         datas = {c["number"]: c["date"] for c in lista}
         with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as p:
-            for tamanho, metricas, bilhetes, numeros in p.map(avaliar, range(6, 21)):
+            for tamanho, metricas, bilhetes, numeros in p.map(avaliar, range(6, 21), [args.metodo] * 15):
                 r = site({"kind": "evaluation", "input": {
                     "engineVersion": args.avaliacao, "numberCount": tamanho, "evaluationType": "exploratory",
-                    "protocol": f"payday-1.0.0 replay 2480-3099, {args.metodo}",
+                    "protocol": f"payday-1.0.0 replay 2480-3099, {VERSAO if args.metodo == 'selecao' else args.metodo}",
                     "draws": [{"number": n, "selection": b, "dataCutoff": datas[n - 1]} for n, b in zip(numeros, bilhetes[args.metodo])]}})
-                esperado = metricas[args.metodo]["draws_by_exact_hits"]
+                esperado = metricas[args.metodo]
                 if r["matches"] != esperado:
                     raise RuntimeError(f"{tamanho} dezenas: o site contou {r['matches']} e o motor {esperado}")
                 print(tamanho, "dezenas:", json.dumps(esperado))

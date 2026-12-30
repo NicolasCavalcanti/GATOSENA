@@ -2,8 +2,8 @@ import { measure } from './consent';
 import { copyText, removeLink, saveLink } from './links';
 
 interface Draw { id: string; number: number; date: string; supportedNumberCounts: number[] }
-interface History { status: 'available' | 'unavailable'; notice: string; sampleSize?: number; periodStart?: string; periodEnd?: string; updatedAt?: string; exactMatches?: { four: number; five: number; six: number }; numberCount?: number }
-interface Ready { id: string; status: 'ready'; draw: { number: number; date: string }; numbers: number[]; numberCount: number; expiresAt: string; history: History; pastDraws?: { sampleSize: number; numbers: { number: number; four: number; five: number; six: number }[] } }
+interface History { status: 'available' | 'unavailable'; notice: string; sampleSize?: number; periodStart?: string; periodEnd?: string; updatedAt?: string; exactMatches?: { four: number; five: number; six: number }; numberCount?: number; numbers?: { number: number; four: number; five: number; six: number }[]; bestDraws?: { number: number; date: string; hits: number[] }[] }
+interface Ready { id: string; status: 'ready'; draw: { number: number; date: string }; numbers: number[]; numberCount: number; expiresAt: string; history: History }
 interface Failure { code: string; message: string; fields?: Record<string, string>; retryAfter: number }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -124,9 +124,9 @@ function render(r: Ready) {
   const list = $('dezenas');
   list.style.setProperty('--largo', r.numberCount <= 9 ? String(r.numberCount) : r.numberCount <= 12 ? '6' : r.numberCount <= 16 ? '8' : '10');
   const el = (tag: string, cls: string, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
-  const past = r.pastDraws;
+  const h = r.history;
   list.replaceChildren(...r.numbers.map((n) => {
-    const li = document.createElement('li'), c = past?.numbers.find((x) => x.number === n);
+    const li = document.createElement('li'), c = h.numbers?.find((x) => x.number === n);
     li.append(el('span', 'bola', pad(n)));
     // O check só aparece quando houve ao menos uma ocorrência.
     if (c) for (const [name, times] of [['Quadra', c.four], ['Quina', c.five], ['Sena', c.six]] as const) {
@@ -137,8 +137,8 @@ function render(r: Ready) {
     }
     return li;
   }));
-  const note = $('contagem-nota'); note.hidden = !past;
-  if (past) note.textContent = `Conferimos esta combinação com os ${past.sampleSize.toLocaleString('pt-BR')} concursos anteriores. Abaixo de cada número está quantas vezes ele fez parte dos acertos quando a combinação teve quadra, quina ou sena. O gerador já conhecia esses resultados, então acerta mais neles do que nos próximos. A chance de ganhar não muda.`;
+  const note = $('contagem-nota'); note.hidden = !h.numbers;
+  if (h.numbers) note.textContent = `Testamos o algoritmo em ${h.sampleSize!.toLocaleString('pt-BR')} concursos passados, com um jogo indicado para cada um. Abaixo de cada número está em quantos desses jogos ele esteve entre os acertos, quando o jogo fez quadra, quina ou sena. Os totais estão no quadro abaixo.`;
   renderHistory(r.history);
   result.hidden = history.hidden = false;
   $('resultado-titulo').focus({ preventScroll: true });
@@ -150,9 +150,17 @@ function renderHistory(h: History) {
   const body = $('historico-corpo'), p = (t: string) => Object.assign(document.createElement('p'), { textContent: t });
   if (h.status !== 'available') return body.replaceChildren(p(h.notice));
   const dl = document.createElement('dl');
-  const rows: [string, string][] = [['Combinações geradas no estudo', String(h.sampleSize)], ['Acertaram exatamente 4', String(h.exactMatches!.four)], ['Acertaram exatamente 5', String(h.exactMatches!.five)], ['Acertaram exatamente 6', String(h.exactMatches!.six)]];
+  const m = h.exactMatches!;
+  const rows: [string, string][] = [['Jogos indicados no teste', String(h.sampleSize)], ['Fizeram quadra', String(m.four)], ['Fizeram quina', String(m.five)], ['Fizeram sena', String(m.six)]];
   for (const [t, v] of rows) { const d = document.createElement('div'); d.append(Object.assign(document.createElement('dt'), { textContent: t }), Object.assign(document.createElement('dd'), { textContent: v })); dl.append(d); }
-  body.replaceChildren(p(`Este quadro não é sobre a sua combinação. Para cada um dos ${h.sampleSize} concursos de ${br(h.periodStart!)} a ${br(h.periodEnd!)}, o gerador montou outra combinação de ${h.numberCount} dezenas, e conferimos cada uma só com o sorteio daquela data.`), dl, p(h.notice), p(`Atualizado em ${br(h.updatedAt!)}.`));
+  const parts: Node[] = [p(`O algoritmo indicou um jogo de ${h.numberCount} dezenas para cada um dos ${h.sampleSize} concursos de ${br(h.periodStart!)} a ${br(h.periodEnd!)}, usando só os sorteios anteriores a cada data. Depois conferimos cada jogo com o resultado.`), dl];
+  if (h.bestDraws!.length) {
+    const box = document.createElement('details'), list = document.createElement('ul');
+    list.append(...h.bestDraws!.map((g) => Object.assign(document.createElement('li'), { textContent: `Concurso ${g.number}, ${br(g.date)}, ${g.hits.length === 6 ? 'sena' : 'quina'}: ${g.hits.map(pad).join(', ')}` })));
+    box.append(Object.assign(document.createElement('summary'), { textContent: 'Ver os números acertados nas quinas e senas' }), list); parts.push(box);
+  }
+  parts.push(p('Cada quadra conta para quatro números, e cada quina para cinco. O jogo indicado muda a cada concurso, então parte desses acertos é de números que não estão na sua combinação.'), p(h.notice), p(`Atualizado em ${br(h.updatedAt!)}.`));
+  body.replaceChildren(...parts);
 }
 
 const message = (r: Ready, url: string) => `Minha combinação no GatoSena para a Mega-Sena de ${br(r.draw.date)}: ${r.numbers.map(pad).join(', ')}. Vai que é o meu dia!${url ? ` ${url}` : ''}`;

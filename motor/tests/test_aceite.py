@@ -8,6 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import calcular as c
+import selecao
 
 METODOS = ["uniform", "ridge", "ensemble", "consensus"]
 
@@ -59,6 +60,42 @@ class Aceite(unittest.TestCase):
         self.assertEqual(r[0]["metadata"]["history_last_contest"], 3100)
         self.assertEqual(len(falhas), 1)
         self.assertIn("common numbers", falhas[0]["error"])
+
+    def test_selecao_do_site(self):
+        r, falhas, _ = self.rodar([combo("selecao", n) for n in range(6, 21)])
+        self.assertEqual((len(r), falhas), (15, []))
+        passados = [set(map(int, l.split(",")[2:])) for l in tarefa()["csv"].strip().split("\r\n")[1:]]
+        for x in r:
+            q, d, dez = x["request"], x["decision"], set(x["selected_numbers"])
+            self.assertEqual((q["method"], x["engine_version"], len(dez)), ("selecao", selecao.VERSAO, q["ticket_size"]))
+            acertos = [len(dez & p) for p in passados]
+            self.assertEqual(d["past_hits"], {"six": acertos.count(6), "five": acertos.count(5), "four": acertos.count(4)})
+        self.assertNotIn(set(r[0]["selected_numbers"]), passados)
+        repetida, _, _ = self.rodar([combo("selecao", 9)])
+        self.assertEqual(repetida[0]["selected_numbers"], r[3]["selected_numbers"])
+        self.assertNotEqual(c.sha_metodo("selecao", "a"), c.sha_metodo("ridge", "a"))
+
+    def test_prioridade_e_descarte_da_selecao(self):
+        import numpy as np
+        pontos = np.linspace(0.2, 0.0, 60)
+        jogo = {m: list(range(1, 7)) for m in ("ridge", "ensemble", "consensus")}
+        def alvo(*sorteios):
+            a = np.zeros((len(sorteios), 60), dtype=int)
+            for i, s in enumerate(sorteios):
+                a[i, np.array(s) - 1] = 1
+            return a
+        # Um sorteio igual à melhor candidata não pode ser devolvido com 6 dezenas.
+        r = selecao.escolher(alvo([1, 2, 3, 4, 5, 6]), pontos, pontos, jogo, 6)
+        self.assertEqual((r["discarded_past_draws"], r["past_hits"]), (1, {"six": 0, "five": 1, "four": 0}))
+        # Uma sena vale mais que várias quinas.
+        jogo7 = {m: list(range(1, 8)) for m in jogo}
+        r = selecao.escolher(alvo([1, 2, 3, 4, 5, 8], *[[1, 2, 3, 6, 7, n] for n in range(40, 50)]), pontos, pontos, jogo7, 7)
+        self.assertEqual(r["past_hits"]["six"], 1)
+        # As listas saem em ordem de pontuação e sem repetição.
+        inteiros = np.rint(pontos * 1e12).astype(int)
+        l = selecao.melhores(inteiros, 6, 300)
+        somas = [sum(int(inteiros[n - 1]) for n in x) for x in l]
+        self.assertEqual((l[0], len(set(l)), somas), ((1, 2, 3, 4, 5, 6), 300, sorted(somas, reverse=True)))
 
     def test_historico_alterado_ou_incompleto_e_recusado(self):
         linhas = tarefa()["csv"].split("\r\n")

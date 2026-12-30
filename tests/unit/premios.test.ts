@@ -3,7 +3,6 @@ import { beforeEach, expect, test } from 'vitest';
 import { ACTIONS } from '../../src/lib/admin-actions';
 import type { Db } from '../../src/lib/db';
 import { estimatePayouts, prizeFor } from '../../src/lib/prizes';
-import { pastDraws } from '../../src/lib/simulations';
 import { freshDb } from './helpers';
 
 let d: Db;
@@ -51,11 +50,4 @@ test('tarefa agendada grava com origem e recusa dados incoerentes', async () => 
   expect(await run(ok)).toBe('concurso 3100 gravado: 2 10 33 41 50 60'); expect(await run(ok)).toContain('3100');
   await expect(run({ ...ok, dezenas: [1, 2, 3, 4, 5, 6] })).rejects.toThrow('diverge do resultado gravado');
   expect(await prizeFor({ number: 3101, date: iso(3) })).toMatchObject({ estimated: 3_500_000, via: 'Jornal A e Jornal B' });
-});
-test('conta cada dezena nos concursos em que a combinação fez quadra, quina ou sena', async () => {
-  const add = (n: number, nums: number[]) => d.query(`insert into gs.draws (number, date, status, numbers, source, confirmed_at) values ($1,'2020-01-01','drawn',$2,'admin',now())`, [n, nums]);
-  expect(await pastDraws([1, 2, 3, 4, 5, 6], 10)).toBeNull();
-  await add(1, [1, 2, 3, 4, 50, 51]); await add(2, [1, 2, 3, 4, 5, 51]); await add(3, [1, 2, 3, 4, 5, 6]); await add(4, [1, 2, 3, 40, 50, 51]); await add(10, [1, 2, 3, 4, 5, 6]);
-  const p = (await pastDraws([1, 2, 3, 4, 5, 6], 10))!;
-  expect(p.sampleSize).toBe(4); expect(p.numbers[0]).toEqual({ number: 1, four: 1, five: 1, six: 1 }); expect(p.numbers[4]).toEqual({ number: 5, four: 0, five: 1, six: 1 }); expect(p.numbers[5]).toEqual({ number: 6, four: 0, five: 0, six: 1 });
 });
