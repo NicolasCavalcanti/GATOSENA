@@ -18,6 +18,19 @@ A resposta da CAIXA usada aqui traz a data do próximo concurso, mas não o hor�
 
 **A fonte recusa a hospedagem.** Em 29/12/2026, `servicebus2.caixa.gov.br` respondeu 403 às consultas do ambiente de desenvolvimento e também às da Netlify, os dois nos Estados Unidos. O leitor foi testado com uma resposta oficial arquivada no pacote do motor. Enquanto a recusa continuar, use “Atualizar com a resposta oficial da CAIXA” em `/admin` depois de cada sorteio: abra o link oficial no seu navegador, copie tudo e cole. Isso grava o resultado, o rateio, o próximo concurso, a estimativa e o acumulado. A rotina automática continua tentando a cada poucos minutos e volta a funcionar sozinha se a CAIXA aceitar.
 
+### Tarefa agendada
+
+Uma tarefa no Claude roda depois dos sorteios (terça e quinta às 23h17, domingo às 13h17, horário de Brasília). Ela **não lê a CAIXA**, que recusa consultas automáticas, e não deve buscar outro caminho até ela.
+
+1. Veja em `gs.draws` o concurso `upcoming` mais antigo. Se o sorteio ainda não passou, confira só o passo 5 e termine.
+2. Procure o resultado em **dois veículos independentes** que publiquem os números da CAIXA. Dezenas, data, ganhadores e valores de quina e quadra, e data e horário do próximo concurso precisam ser iguais nos dois. Estimativa e acumulado podem faltar, mas não divergir. Na dúvida, não grave.
+3. Grave com `select gs.registrar_resultado('{...}'::jsonb)`: `numero`, `data`, `dezenas`, `via` (nomes dos veículos, mostrados no site), `links`, `arrecadacao`, `rateio` (`quina_ganhadores`, `quina_valor`, `quadra_ganhadores`, `quadra_valor`), `proxima_data`, `proxima_hora`, `estimativa`, `acumulado`. A função recusa concurso fora de ordem, data diferente da cadastrada e resultado diferente do gravado.
+4. Datas e horários mudam em feriados: use os publicados, nunca o calendário padrão.
+5. Rode `motor/calcular.py` com `MOTOR_SITE_URL`, `MOTOR_TOKEN` e `MKL_CBWR=COMPATIBLE`, a menos que o GitHub Actions já tenha calculado. Sem o token no ambiente, gere outro, atualize a variável na Netlify e publique de novo.
+6. Confira a página inicial e uma geração. Se algo falhar depois das novas tentativas, peça a Nico para colar a resposta oficial no painel.
+
+Entre o sorteio e a gravação, o site não gera combinações, porque ainda não há previsão para o concurso seguinte.
+
 ### Prêmio, quina e quadra na página inicial
 
 - **Prêmio estimado e acumulado** são os valores da CAIXA (`valorEstimadoProximoConcurso` e `valorAcumuladoProximoConcurso`), com a data em que foram gravados. Sem esses dados para o concurso, o quadro não aparece.

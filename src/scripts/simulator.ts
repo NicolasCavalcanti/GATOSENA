@@ -3,7 +3,7 @@ import { copyText, removeLink, saveLink } from './links';
 
 interface Draw { id: string; number: number; date: string; supportedNumberCounts: number[] }
 interface History { status: 'available' | 'unavailable'; notice: string; sampleSize?: number; periodStart?: string; periodEnd?: string; updatedAt?: string; exactMatches?: { four: number; five: number; six: number }; numberCount?: number }
-interface Ready { id: string; status: 'ready'; draw: { number: number; date: string }; numbers: number[]; numberCount: number; expiresAt: string; history: History }
+interface Ready { id: string; status: 'ready'; draw: { number: number; date: string }; numbers: number[]; numberCount: number; expiresAt: string; history: History; pastDraws?: { sampleSize: number; numbers: { number: number; four: number; five: number; six: number }[] } }
 interface Failure { code: string; message: string; fields?: Record<string, string>; retryAfter: number }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -122,9 +122,23 @@ function render(r: Ready) {
   current = r;
   $('resultado-contexto').textContent = `Concurso ${r.draw.number}, ${br(r.draw.date)}, ${r.numberCount} dezenas`;
   const list = $('dezenas');
-  list.style.setProperty('--col', r.numberCount <= 6 ? '3' : r.numberCount <= 8 ? '4' : '5');
   list.style.setProperty('--largo', r.numberCount <= 9 ? String(r.numberCount) : r.numberCount <= 12 ? '6' : r.numberCount <= 16 ? '8' : '10');
-  list.replaceChildren(...r.numbers.map((n) => Object.assign(document.createElement('li'), { textContent: pad(n) })));
+  const el = (tag: string, cls: string, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  const past = r.pastDraws;
+  list.replaceChildren(...r.numbers.map((n) => {
+    const li = document.createElement('li'), c = past?.numbers.find((x) => x.number === n);
+    li.append(el('span', 'bola', pad(n)));
+    // O check só aparece quando houve ao menos uma ocorrência.
+    if (c) for (const [name, times] of [['Quadra', c.four], ['Quina', c.five], ['Sena', c.six]] as const) {
+      const line = el('span', times ? 'vez' : 'vez zero'), mark = el('span', 'marca', times ? '✓' : '–');
+      mark.setAttribute('aria-hidden', 'true');
+      line.append(mark, el('span', 'so-leitor', 'Presente em '), el('span', '', name), el('strong', '', String(times)), el('span', 'so-leitor', times === 1 ? 'vez' : 'vezes'));
+      li.append(line);
+    }
+    return li;
+  }));
+  const note = $('contagem-nota'); note.hidden = !past;
+  if (past) note.textContent = `Conferimos esta combinação com os ${past.sampleSize.toLocaleString('pt-BR')} concursos anteriores. Abaixo de cada número está quantas vezes ele fez parte dos acertos quando a combinação teve quadra, quina ou sena. O gerador já conhecia esses resultados, então acerta mais neles do que nos próximos. A chance de ganhar não muda.`;
   renderHistory(r.history);
   result.hidden = history.hidden = false;
   $('resultado-titulo').focus({ preventScroll: true });

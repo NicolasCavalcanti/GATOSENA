@@ -11,8 +11,8 @@ export const ODDS_QUINA = 50_063_860 / 324, ODDS_QUADRA = 50_063_860 / 21_465;
  */
 const VIRADA = { gross: 0.4168, share: 0.05, tax: 0.3 };
 
-export interface PrizeView { estimated: number | null; accumulated: number | null; quina: number | null; quadra: number | null; basis: 'virada' | 'rateio' | null; basisDraw: number | null; asOf: Date }
-interface Row { number: number; estimated: string | null; accumulated: string | null; collected: string | null; quina_winners: number | null; quina_value: string | null; quadra_winners: number | null; quadra_value: string | null; as_of: Date }
+export interface PrizeView { estimated: number | null; accumulated: number | null; quina: number | null; quadra: number | null; basis: 'virada' | 'rateio' | null; basisDraw: number | null; asOf: Date; via: string | null }
+interface Row { number: number; estimated: string | null; accumulated: string | null; collected: string | null; quina_winners: number | null; quina_value: string | null; quadra_winners: number | null; quadra_value: string | null; as_of: Date; via: string | null }
 
 /** Dois algarismos significativos: a conta é uma média, não uma promessa de valor. */
 const round = (v: number) => Number(v.toPrecision(2));
@@ -37,7 +37,7 @@ export async function saveMoney(q: Queryable, rows: DrawMoney[], origin: 'caixa'
     `insert into gs.draw_money (number, estimated, accumulated, collected, quina_winners, quina_value, quadra_winners, quadra_value, source) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
      on conflict (number) do update set estimated = coalesce($2, gs.draw_money.estimated), accumulated = coalesce($3, gs.draw_money.accumulated), collected = coalesce($4, gs.draw_money.collected),
        quina_winners = coalesce($5, gs.draw_money.quina_winners), quina_value = coalesce($6, gs.draw_money.quina_value), quadra_winners = coalesce($7, gs.draw_money.quadra_winners), quadra_value = coalesce($8, gs.draw_money.quadra_value),
-       source = $9, as_of = now()`,
+       source = $9, via = null, as_of = now()`,
     [m.number, m.estimated ?? null, m.accumulated ?? null, m.collected ?? null, m.quinaWinners ?? null, m.quinaValue ?? null, m.quadraWinners ?? null, m.quadraValue ?? null, origin]);
 }
 
@@ -48,5 +48,5 @@ export async function prizeFor(draw: { number: number; date: string }): Promise<
   const own = rows.find((r) => r.number === draw.number);
   if (!own || (own.estimated === null && own.accumulated === null)) return null;
   const num = (v: string | null) => (v === null ? null : Number(v));
-  return { estimated: num(own.estimated), accumulated: num(own.accumulated), asOf: own.as_of, ...estimatePayouts(draw.date, rows.find((r) => r.number === draw.number - 1) ?? null) };
+  return { estimated: num(own.estimated), accumulated: num(own.accumulated), asOf: own.as_of, via: own.via, ...estimatePayouts(draw.date, rows.find((r) => r.number === draw.number - 1) ?? null) };
 }

@@ -40,7 +40,7 @@ Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=60, st
               {prize.quina && <div><dt>Quina, estimativa</dt><dd>cerca de {reais(prize.quina)}</dd></div>}
               {prize.quadra && <div><dt>Quadra, estimativa</dt><dd>cerca de {reais(prize.quadra)}</dd></div>}
             </dl>
-            <p class="fonte">Prêmio e acumulado: CAIXA, dados de {brDate(spDate(prize.asOf))}.{prize.basis && ` Quina e quadra: cálculo do GatoSena por aposta premiada, com ${prize.basis === 'virada' ? 'as regras da Mega da Virada' : `o rateio do concurso ${prize.basisDraw}`}. O valor real depende do número de ganhadores.`}</p>
+            <p class="fonte">Prêmio e acumulado: CAIXA{prize.via && `, segundo ${prize.via}`}, dados de {brDate(spDate(prize.asOf))}.{prize.basis && ` Quina e quadra: cálculo do GatoSena por aposta premiada, com ${prize.basis === 'virada' ? 'as regras da Mega da Virada' : `o rateio do concurso ${prize.basisDraw}`}. O valor real depende do número de ganhadores.`}</p>
           </section>
         )}
         <div class="campo">
@@ -68,7 +68,8 @@ Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=60, st
         <img src="/brand/mascote-240.webp" width="240" height="321" alt="" loading="lazy" />
         <div><h2 id="resultado-titulo" tabindex="-1">Sua combinação está pronta.</h2><p id="resultado-contexto"></p></div>
       </div>
-      <ol class="dezenas" id="dezenas" aria-label="Dezenas da combinação"></ol>
+      <ol class="contagem" id="dezenas" aria-label="Dezenas da combinação"></ol>
+      <p class="nota explica" id="contagem-nota" hidden></p>
       <div class="acoes">
         <button type="button" class="botao" id="copiar">Copiar números</button>
         <button type="button" class="botao leve" id="abrir-opcoes" aria-expanded="false" aria-controls="opcoes" hidden={flag ? !flag.sharing_enabled : undefined}>Compartilhar combinação</button>
