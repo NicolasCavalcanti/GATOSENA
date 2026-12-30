@@ -92,6 +92,6 @@ test('consenso inviável não é repetido com o mesmo histórico', async () => {
 });
 test('o leitor da CAIXA entende a resposta oficial arquivada no pacote', () => {
   const r = parseCaixa(JSON.parse(readFileSync(`${PACK}/reference/caixa_latest_20261229.json`, 'utf8')));
-  expect(r).toEqual({ result: { number: 3099, date: '2026-12-15', numbers: [28, 30, 33, 43, 51, 57] }, next: { number: 3100, date: '2027-01-01' } });
+  expect(r).toMatchObject({ result: { number: 3099, date: '2026-12-15', numbers: [28, 30, 33, 43, 51, 57] }, next: { number: 3100, date: '2027-01-01' } });
   expect(historyCsv([r.result])).toContain('3099,2026-12-15,28,30,33,43,51,57\r\n');
 });

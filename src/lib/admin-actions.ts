@@ -7,6 +7,7 @@ import { importHistory, publishHistory } from './history';
 import { cleanup } from './maintenance';
 import { normalizeNumbers } from './numbers';
 import { audit, FLAGS, type Flag } from './settings';
+import { parseCaixa } from './source/caixa';
 import { supportProvider } from './support';
 import { isIsoDate, spDate, spInstant } from './time';
 
@@ -30,6 +31,25 @@ export const ACTIONS: Record<string, Action> = {
       await audit(q, actor, 'concurso_confirmado', { target: String(number), reason, detail: { date, time } });
     });
     return `Concurso ${number} confirmado.`;
+  },
+
+  /** Resposta oficial copiada por uma pessoa: grava resultado, rateio, próximo concurso e valores de uma vez. */
+  async importar_caixa(f, actor) {
+    const { result, next, money } = parseCaixa(parse(f('json'))), time = f('hora');
+    if (result.date > spDate()) throw new Error('O resultado tem data futura.');
+    if (time && !/^\d{2}:\d{2}$/.test(time)) throw new Error('Horário inválido.');
+    const at = next && time ? spInstant(next.date, time) : undefined;
+    if (at && +at <= Date.now()) throw new Error('O horário já passou. Copie a resposta mais recente.');
+    const d = await db();
+    const [known] = await d.query<{ n: number | null }>(`select max(number) n from gs.draws where status = 'drawn' and source <> 'demo'`);
+    if ((known?.n ?? 0) > result.number) throw new Error(`Esta resposta é antiga: o concurso ${known!.n} já está gravado.`);
+    if (known?.n && result.number > known.n + 1) throw new Error(`Faltam resultados: grave primeiro o concurso ${known.n + 1}.`);
+    await d.tx(async (q) => {
+      await applySource(q, { results: [result], next: next && { ...next, scheduledAt: at }, money }, 'admin', actor);
+      await audit(q, actor, 'resposta_caixa_importada', { target: String(result.number), reason: 'resposta oficial copiada do navegador', detail: { proximo: next?.number, hora: time || null } });
+    });
+    const [n] = next ? await d.query('select scheduled_at from gs.draws where number = $1', [next.number]) : [];
+    return `Concurso ${result.number} gravado.${next ? ` Próximo: ${next.number}${n?.scheduled_at ? '.' : ', falta confirmar o horário.'}` : ' A resposta não traz o próximo concurso.'}`;
   },
 
   async importar_resultados(f, actor) {

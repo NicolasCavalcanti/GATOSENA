@@ -11,6 +11,8 @@ test('formulário tem só data e quantidade, e gera uma combinação', async ({ 
   await ready(page);
   await expect(page.locator('#form select, #form input, #form textarea')).toHaveCount(2);
   await expect(page.locator('#quantidade option')).toHaveCount(15); await expect(page.locator('#quantidade')).toHaveValue('6');
+  await ready(page); // no primeiro acesso de um banco vazio, o concurso ainda não estava gravado
+  for (const t of ['Próximo sorteio: concurso', 'Prêmio estimado da sena', 'Valor acumulado', 'Quina, estimativa', 'Quadra, estimativa', 'Prêmio e acumulado: CAIXA, dados de']) await expect(page.locator('#premio')).toContainText(t);
   await generate(page);
   const n = await numbers(page); expect(n).toHaveLength(6); expect(n.every((x) => /^\d{2}$/.test(x))).toBe(true); expect(n).toEqual([...new Set(n)].sort());
   await expect(page.locator('#resultado-titulo')).toBeFocused(); await expect(page.locator('#historico')).toContainText('Histórico ainda indisponível');

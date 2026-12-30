@@ -16,7 +16,15 @@ Ambientes que não são de produção ficam bloqueados para buscadores.
 
 A resposta da CAIXA usada aqui traz a data do próximo concurso, mas não o horário do sorteio. O horário mudou mais de uma vez em 2026, então o site não o presume: **um administrador confirma o horário de cada concurso** em `/admin`. Até lá, o concurso não aparece.
 
-**A fonte recusa a hospedagem.** Em 29/12/2026, `servicebus2.caixa.gov.br` respondeu 403 às consultas do ambiente de desenvolvimento e também às da Netlify, os dois nos Estados Unidos. O leitor foi testado com uma resposta oficial arquivada no pacote do motor. Enquanto a recusa continuar, depois de cada sorteio importe o resultado e confirme o próximo concurso em `/admin`.
+**A fonte recusa a hospedagem.** Em 29/12/2026, `servicebus2.caixa.gov.br` respondeu 403 às consultas do ambiente de desenvolvimento e também às da Netlify, os dois nos Estados Unidos. O leitor foi testado com uma resposta oficial arquivada no pacote do motor. Enquanto a recusa continuar, use “Atualizar com a resposta oficial da CAIXA” em `/admin` depois de cada sorteio: abra o link oficial no seu navegador, copie tudo e cole. Isso grava o resultado, o rateio, o próximo concurso, a estimativa e o acumulado. A rotina automática continua tentando a cada poucos minutos e volta a funcionar sozinha se a CAIXA aceitar.
+
+### Prêmio, quina e quadra na página inicial
+
+- **Prêmio estimado e acumulado** são os valores da CAIXA (`valorEstimadoProximoConcurso` e `valorAcumuladoProximoConcurso`), com a data em que foram gravados. Sem esses dados para o concurso, o quadro não aparece.
+- **Quina e quadra** são estimativas do GatoSena, porque a CAIXA não as divulga antes do sorteio. A conta é preço da aposta × parte da arrecadação paga à faixa × 1/chance (1 em 154.518 e 1 em 2.332). Como o total da faixa e o número esperado de ganhadores crescem juntos, a arrecadação sai da conta. O valor real varia com os números sorteados.
+- **Concursos comuns** usam a parte paga no concurso anterior, calculada do rateio e da arrecadação oficiais.
+- **Mega da Virada** usa 5% do prêmio bruto para cada faixa ([Band](https://www.band.com.br/economia/loterias/como-a-caixa-divide-o-premio-da-mega-da-virada-entre-sena-quina-e-quadra)), prêmio bruto de 41,68% da arrecadação ([Sorte Online](https://www.sorteonline.com.br/noticias/dicas-e-estrategias/premiacao-da-mega-da-virada/), que diz faltar confirmar se o percentual novo vale para o concurso 3100; com o anterior, 43,79%, as estimativas sobem 5%) e 30% de imposto sobre a quina. Os 30% foram deduzidos dos rateios de 2024 e 2025, em que a quina pagou 70% do total da quadra. São fontes de imprensa: confira na CAIXA. Referência de 2025: quina de R$ 11.931,42 e quadra de R$ 216,76.
+- O preço, os percentuais e o imposto ficam em `src/lib/prizes.ts`. Revise quando a regra mudar.
 
 A chave “Confirmação manual vale até o sorteio”, em `/admin`, evita repetir a confirmação a cada 30 minutos. Ela muda a regra da seção 15.6 do requisito e foi aprovada em 30/12/2026 pelo titular do projeto. Está ligada no banco atual; em um banco novo começa desligada e precisa ser ligada.
 

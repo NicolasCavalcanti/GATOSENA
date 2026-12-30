@@ -3,6 +3,7 @@ import { sha256 } from './crypto';
 import { db, type Queryable } from './db';
 import { env } from './env';
 import { ApiError } from './errors';
+import { saveMoney } from './prizes';
 import { audit, flags } from './settings';
 import { caixa } from './source/caixa';
 import { demo } from './source/demo';
@@ -65,6 +66,7 @@ export async function applySource(q: Queryable, data: SourceData, origin: 'caixa
        on conflict (number) do update set date = $2, scheduled_at = $3, source = $4, confirmed_at = now(), time_confirmed_by = $5, updated_at = now()`,
       [n.number, n.date, time, origin, by]);
   }
+  if (data.money) await saveMoney(q, data.money, origin);
 }
 
 /** Consulta a fonte respeitando intervalo mínimo, trava entre processos e recuo após falhas. */

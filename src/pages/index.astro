@@ -1,13 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
 import { peekNextDraw, drawId } from '../lib/draws';
+import { prizeFor } from '../lib/prizes';
 import { flags } from '../lib/settings';
 import { supportProvider } from '../lib/support';
 import { COUNTS } from '../lib/numbers';
-import { brDate, spTime, TZ } from '../lib/time';
+import { brDate, spDate, spTime, TZ } from '../lib/time';
 import { FAQ, faqPage, HOME_DESCRIPTION, HOME_TITLE, ODDS, organization, TOTAL, webApp, website } from '../lib/seo';
 
 const [next, flag] = await Promise.all([peekNextDraw().catch(() => null), flags().catch(() => null)]);
+const prize = next && await prizeFor(next).catch(() => null);
+const reais = (v: number, cents = 0) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: cents, maximumFractionDigits: cents }).format(v);
 const nf = new Intl.NumberFormat('pt-BR');
 const weekday = next && new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: TZ }).format(next.scheduled_at!);
 Astro.response.headers.set('cache-control', 'public, max-age=0, must-revalidate');
@@ -28,6 +31,18 @@ Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=60, st
           </select>
           <span class="ajuda" id="data-ajuda" aria-live="polite">{next ? `Concurso ${next.number}` : ''}</span>
         </div>
+        {next && prize && (
+          <section class="premio" id="premio" data-draw={drawId(next)} aria-label={`Prêmios do concurso ${next.number}`}>
+            <p><strong>Próximo sorteio: concurso {next.number}</strong><br />{brDate(next.date)} às {spTime(next.scheduled_at!)}</p>
+            <dl>
+              {prize.estimated !== null && <div class="maior"><dt>Prêmio estimado da sena</dt><dd>{reais(prize.estimated)}</dd></div>}
+              {prize.accumulated !== null && <div class="maior"><dt>Valor acumulado</dt><dd>{reais(prize.accumulated, 2)}</dd></div>}
+              {prize.quina && <div><dt>Quina, estimativa</dt><dd>cerca de {reais(prize.quina)}</dd></div>}
+              {prize.quadra && <div><dt>Quadra, estimativa</dt><dd>cerca de {reais(prize.quadra)}</dd></div>}
+            </dl>
+            <p class="fonte">Prêmio e acumulado: CAIXA, dados de {brDate(spDate(prize.asOf))}.{prize.basis && ` Quina e quadra: cálculo do GatoSena por aposta premiada, com ${prize.basis === 'virada' ? 'as regras da Mega da Virada' : `o rateio do concurso ${prize.basisDraw}`}. O valor real depende do número de ganhadores.`}</p>
+          </section>
+        )}
         <div class="campo">
           <label for="quantidade">Quantidade de dezenas</label>
           <select id="quantidade" name="quantidade" disabled aria-describedby="quantidade-ajuda">

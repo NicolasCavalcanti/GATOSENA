@@ -55,6 +55,10 @@ img, svg { max-width: 100%; }
 .campo select[aria-invalid=true] { border-color: var(--erro); border-width: 2px; }
 .ajuda { min-height: 1.5em; line-height: 1.5; color: #35544a; }
 .erro { color: var(--erro); font-weight: 600; }
+.premio { margin: 0 0 18px; padding: 14px 16px; border-radius: 14px; background: #eef4e9; }
+.premio p { margin: 0; } .premio .fonte { margin-top: 10px; font-size: .875rem; color: #35544a; }
+.premio dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 10px 0 0; } .premio dl div { min-width: 0; }
+.premio .maior { grid-column: 1 / -1; } .premio dt { font-size: .9375rem; } .premio dd { margin: 0; font-weight: 700; } .premio .maior dd { font-size: 1.25rem; color: var(--esmeralda); }
 .gerar { position: relative; overflow: hidden; width: 100%; min-height: 56px; font-size: 1.125rem; }
 .gerar svg { width: 24px; height: 24px; fill: var(--ouro); flex: none; }
 .gerar:disabled svg { fill: #45594f; }

@@ -23,7 +23,7 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe('fonte oficial', () => {
   test('normaliza e rejeita respostas incoerentes', () => {
-    expect(parseCaixa(raw)).toEqual({ result: { number: 2950, date: '2026-12-26', numbers: [4, 11, 23, 35, 47, 60] }, next: { number: 2951, date: '2026-12-31' } });
+    expect(parseCaixa(raw)).toMatchObject({ result: { number: 2950, date: '2026-12-26', numbers: [4, 11, 23, 35, 47, 60] }, next: { number: 2951, date: '2026-12-31' } });
     for (const bad of [{ listaDezenas: ['01', '01', '02', '03', '04', '05'] }, { listaDezenas: ['01'] }, { dataApuracao: '31/02/2026' }, { numeroConcursoProximo: 2953 }, { dataProximoConcurso: '01/12/2026' }, { tipoJogo: 'QUINA' }])
       expect(() => parseCaixa({ ...raw, ...bad })).toThrow();
     expect(parseCaixa({ ...raw, dataProximoConcurso: '' }).next).toBeNull();
