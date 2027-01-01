@@ -101,7 +101,11 @@ describe('administração e rotinas', () => {
     vi.stubEnv('CRON_SECRET', 'abc');
     expect((await hit(cron, { method: 'POST' })).status).toBe(404); expect((await hit(cron, { method: 'POST', headers: { authorization: 'Bearer abc' } })).status).toBe(200);
   });
-  test('cifra e decifra a credencial temporária', async () => { const s = await seal('x'); expect(s).not.toContain('x.'); expect(await unseal(s)).toBe('x'); });
+  test('cifra e decifra a credencial temporária', async () => {
+    const v = 'credencial de teste', s = await seal(v);
+    // Nenhuma parte do texto cifrado, depois de decodificada, mostra o valor original.
+    expect(s.split('.').map((x) => Buffer.from(x, 'base64url').toString())).not.toContain(v); expect(await unseal(s)).toBe(v);
+  });
 });
 
 describe('métricas', () => {
