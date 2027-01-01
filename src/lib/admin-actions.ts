@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { db } from './db';
 import { applySource, refreshSource } from './draws';
 import { publishEngine, verifyEngine } from './engine/configs';
+import { METHODS } from './engine/predictions';
 import { importHistory, publishHistory } from './history';
 import { cleanup } from './maintenance';
 import { normalizeNumbers } from './numbers';
 import { audit, FLAGS, type Flag } from './settings';
+import { parseCaixa } from './source/caixa';
 import { supportProvider } from './support';
 import { isIsoDate, spDate, spInstant } from './time';
 
@@ -31,6 +33,25 @@ export const ACTIONS: Record<string, Action> = {
     return `Concurso ${number} confirmado.`;
   },
 
+  /** Resposta oficial copiada por uma pessoa: grava resultado, rateio, próximo concurso e valores de uma vez. */
+  async importar_caixa(f, actor) {
+    const { result, next, money } = parseCaixa(parse(f('json'))), time = f('hora');
+    if (result.date > spDate()) throw new Error('O resultado tem data futura.');
+    if (time && !/^\d{2}:\d{2}$/.test(time)) throw new Error('Horário inválido.');
+    const at = next && time ? spInstant(next.date, time) : undefined;
+    if (at && +at <= Date.now()) throw new Error('O horário já passou. Copie a resposta mais recente.');
+    const d = await db();
+    const [known] = await d.query<{ n: number | null }>(`select max(number) n from gs.draws where status = 'drawn' and source <> 'demo'`);
+    if ((known?.n ?? 0) > result.number) throw new Error(`Esta resposta é antiga: o concurso ${known!.n} já está gravado.`);
+    if (known?.n && result.number > known.n + 1) throw new Error(`Faltam resultados: grave primeiro o concurso ${known.n + 1}.`);
+    await d.tx(async (q) => {
+      await applySource(q, { results: [result], next: next && { ...next, scheduledAt: at }, money }, 'admin', actor);
+      await audit(q, actor, 'resposta_caixa_importada', { target: String(result.number), reason: 'resposta oficial copiada do navegador', detail: { proximo: next?.number, hora: time || null } });
+    });
+    const [n] = next ? await d.query('select scheduled_at from gs.draws where number = $1', [next.number]) : [];
+    return `Concurso ${result.number} gravado.${next ? ` Próximo: ${next.number}${n?.scheduled_at ? '.' : ', falta confirmar o horário.'}` : ' A resposta não traz o próximo concurso.'}`;
+  },
+
   async importar_resultados(f, actor) {
     const list = parse(f('json')), reason = need(f('motivo'), 'a origem dos dados');
     if (!Array.isArray(list) || !list.length) throw new Error('Envie uma lista de resultados.');
@@ -48,8 +69,12 @@ export const ACTIONS: Record<string, Action> = {
 
   async cadastrar_motor(f, actor) {
     const version = need(f('versao'), 'a versão'), adapter = f('adaptador');
-    if (adapter !== 'http' && adapter !== 'process') throw new Error('Adaptador inválido.');
+    if (!['registro', 'http', 'process'].includes(adapter)) throw new Error('Adaptador inválido.');
     const params = f('parametros') ? parse(f('parametros')) : {};
+    if (adapter === 'registro') {
+      if (!METHODS.includes(f('metodo') as any)) throw new Error('Escolha o método.');
+      params.method = f('metodo');
+    }
     await (await db()).tx(async (q) => {
       const r = await q.query('insert into gs.engine_configs (id, version, adapter, params) values ($1,$2,$3,$4) on conflict do nothing returning id', [randomUUID(), version, adapter, JSON.stringify(params)]);
       if (!r.length) throw new Error('Esta versão já existe. Uma mudança no motor exige uma versão nova.');
@@ -71,12 +96,23 @@ export const ACTIONS: Record<string, Action> = {
     return 'Configuração retirada. Novas gerações ficam indisponíveis.';
   },
 
-  async importar_historico(f, actor) { await (await db()).tx((q) => importHistory(q, parse(f('json')), actor)); return 'Histórico conferido e importado. Falta publicar.'; },
-  async publicar_historico(f, actor) { await (await db()).tx((q) => publishHistory(q, f('id'), actor)); return 'Histórico publicado.'; },
+  async adicionar_consenso(f, actor) {
+    const size = int(f('tamanho'), 'Tamanho do jogo'), candidates = int(f('candidatos'), 'Quantidade de candidatos');
+    if (size < 6 || candidates > 20 || candidates <= size) throw new Error('Use de 6 a 20 dezenas, com mais candidatos que dezenas finais.');
+    await (await db()).tx(async (q) => {
+      const r = await q.query('insert into gs.consensus_combos (ticket_size, candidate_size, created_by) values ($1,$2,$3) on conflict do nothing returning 1', [size, candidates, actor]);
+      if (!r.length) throw new Error('Esta combinação já está na lista.');
+      await audit(q, actor, 'consenso_adicionado', { target: `${size} de ${candidates}` });
+    });
+    return `Consenso de ${size} dezenas com ${candidates} candidatos por modelo. Será calculado na próxima rodada do motor.`;
+  },
+
+  async importar_historico(f, actor) { await (await db()).tx((q) => importHistory(q, parse(f('json')), actor)); return 'Avaliação conferida e importada. Falta torná-la vigente.'; },
+  async publicar_historico(f, actor) { await (await db()).tx((q) => publishHistory(q, f('id'), actor)); return 'Avaliação vigente alterada.'; },
   async despublicar_historico(f, actor) {
     const reason = need(f('motivo'), 'o motivo');
     await (await db()).tx(async (q) => { await q.query('update gs.history_snapshots set published = false where id = $1', [f('id')]); await audit(q, actor, 'historico_despublicado', { target: f('id'), reason }); });
-    return 'Histórico retirado.';
+    return 'Avaliação retirada.';
   },
 
   async alterar_chave(f, actor) {

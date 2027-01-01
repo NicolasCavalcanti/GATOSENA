@@ -47,7 +47,7 @@ const n = view?.numberCount ?? 6;
     )}
   </div>
   <script>
-    import { measure } from '../../scripts/consent';
+    import { measure, metricsAllowed } from '../../scripts/consent';
     import { removeLink, savedLinks } from '../../scripts/links';
     const root = document.querySelector<HTMLElement>('[data-share]');
     if (root) {
@@ -58,7 +58,7 @@ const n = view?.numberCount ?? 6;
         if (await removeLink(id)) location.reload(); else out.textContent = 'Não foi possível remover agora. Tente novamente.';
       });
       let sent = mine; // quem criou o link não conta como visita recebida
-      const landing = () => { if (!sent && document.visibilityState === 'visible' && document.cookie.includes('gatosena_consent=metricas')) { sent = true; measure('referral_landing'); } };
+      const landing = () => { if (!sent && document.visibilityState === 'visible' && metricsAllowed()) { sent = true; measure('referral_landing'); } };
       landing(); document.addEventListener('consent', landing);
     }
   </script>

@@ -1,0 +1,75 @@
+{
+  "test_name": "append_one_synthetic_outcome_then_refit_and_predict_immediate_next",
+  "test_data_classification": "SYNTHETIC_INTEGRATION_TEST_NOT_A_FACTUAL_DRAW_OR_USER_FORECAST",
+  "synthetic_outcome": {
+    "contest": 3100,
+    "date": "2027-01-01",
+    "numbers": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "synthetic_prediction_request": {
+    "contest": 3101,
+    "draw_date": "2027-01-05",
+    "method": "consensus",
+    "mode": "snapshot",
+    "ticket_size": 20,
+    "candidate_size": 20
+  },
+  "paths": {
+    "temporary_workspace": "/workspace/scratch/acd1d64259cf/work/engine_synthetic_refresh_test",
+    "active_assets": "/workspace/scratch/acd1d64259cf/engine_package/PayDay_Motor_Calculo_IA_v1_20261229/assets"
+  },
+  "status": "passed",
+  "checks": {
+    "synthetic_csv_appended_exactly_one_contest": true,
+    "new_snapshot_cutoff_3100": true,
+    "snapshot_matches_complete_synthetic_csv": true,
+    "generic_refit_path_not_hardcoded_to_3099": true,
+    "next_3101_accepted_and_returns_valid20": true,
+    "ridge_and_ensemble_both_observe_through_3100": true,
+    "skip_3102_rejected": true,
+    "active_assets_unchanged": true
+  },
+  "source_assets_sha256_before": {
+    "backtest/history_620.npz": "9b954c2e574075fa1f07ed13c2be768f33881c4177edb73544d5cea87e7919c7",
+    "backtest/reference_backtest_20.csv": "fffabb69d2361fe215528ee5648e47f997cb488404b60348e8696a19cb497870",
+    "backtest/reference_metrics_20.csv": "dad206bcf650018b51ecd228e22b3f7aaa8726d8d6d2cc25aacc9b6a35c19085",
+    "backtest/reference_summary_20.json": "dcf886a7a0813a313658425144c53aee0d0b14e4a7922ea1735ad7a34788ffdd",
+    "bundle.json": "97ea1352b0abfa8e6ebca580fac03bcb95ec3c915997f0f7cebeb9f6341baa76",
+    "data/history.csv": "05514651d2d1eac0d3228d2eae48e4a087bbd8aa84eb3ead6c193eb9ce7ffc53",
+    "forecasts/reference_forecast_20.json": "6e7289cbb1062b7c3e99ff3bd992f8373207fc5ccaec4a4a594d7d09ae8a7054",
+    "forecasts/source_ensemble.json": "f1c9318753904a6fab94d0a20500738b3728953180a0b1e8486ff4f3c4f51bb6",
+    "forecasts/source_ridge.json": "76ea9bf441577e851f579a63bf6398decd792101b7c6cb593086a703834eb369",
+    "models/ensemble_through_3099/bayes_frequency.json": "2a74613fdb669dd8baf408124c893765f3f72efc9b7e1c91ce108fa046aa4ab7",
+    "models/ensemble_through_3099/ensemble_initial_state.json": "e90229459faaba290d3d866a71d27f9910635d75c82b87537f2c192ae1d36e0f",
+    "models/ensemble_through_3099/markov_switching.json": "cc6c4346d99933d6bfab291e553d0fc16a3ce2c25a8830e1c23d3df6a1b78593",
+    "models/ensemble_through_3099/model_card.json": "38493825fc876044476aea323f617ae5b5bfc2a14af8710ce818fd81ccb770b0",
+    "models/ensemble_through_3099/nhits_adapted.pt": "dccf6e48fda0a9fbf021f534e7a67add9ab5e70fc1951a316d8dd18a49759c6c",
+    "models/ensemble_through_3099/nhits_calibration.json": "409bf59a5839876d62c915a90b8e3c376fbb4aaab755ee6bfb4d91476daace09",
+    "models/ensemble_through_3099/observed_history.npz": "942d733eca85543866a955a71370194f0e01c1459ef0cc73b0fdfe3a858bf970",
+    "models/ensemble_through_3099/reservoir.npz": "1c912dad57fa34eb8ef9e9d40744c2d78b345ef703ba25f0c7fee5a12bbd62dc"
+  },
+  "skip_3102_error": {
+    "type": "ValueError",
+    "message": "Only next contest 3101 is supported by this history"
+  },
+  "refresh_summary": {
+    "status": "complete",
+    "fit_through_contest": 3100,
+    "fit_through_date": "2027-01-01",
+    "ready_for_contest": 3101,
+    "new_observations": 1,
+    "same_history_refit": false,
+    "template_exogenous_max_absolute_difference": 0.0,
+    "future_performance_measured": false,
+    "duration_seconds": 4.198503634000076
+  },
+  "changed_active_assets": [],
+  "duration_seconds": 5.985754076000035
+}

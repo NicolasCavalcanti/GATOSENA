@@ -1,13 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
 import { peekNextDraw, drawId } from '../lib/draws';
+import { prizeFor } from '../lib/prizes';
 import { flags } from '../lib/settings';
 import { supportProvider } from '../lib/support';
 import { COUNTS } from '../lib/numbers';
-import { brDate, spTime, TZ } from '../lib/time';
+import { brDate, spDate, spTime, TZ } from '../lib/time';
 import { FAQ, faqPage, HOME_DESCRIPTION, HOME_TITLE, ODDS, organization, TOTAL, webApp, website } from '../lib/seo';
 
 const [next, flag] = await Promise.all([peekNextDraw().catch(() => null), flags().catch(() => null)]);
+const prize = next && await prizeFor(next).catch(() => null);
+const reais = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(v);
 const nf = new Intl.NumberFormat('pt-BR');
 const weekday = next && new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: TZ }).format(next.scheduled_at!);
 Astro.response.headers.set('cache-control', 'public, max-age=0, must-revalidate');
@@ -20,7 +23,7 @@ Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=60, st
         <h1>Simule seu próximo jogo da Mega-Sena</h1>
         <p>Escolha a data e a quantidade de dezenas.</p>
       </div>
-      <form class="cartao" id="form" novalidate aria-label="Simulador da Mega-Sena">
+      <form class="cartao" id="form" novalidate autocomplete="off" aria-label="Simulador da Mega-Sena">
         <div class="campo">
           <label for="data">Data do sorteio</label>
           <select id="data" name="data" disabled aria-describedby="data-ajuda">
@@ -28,6 +31,18 @@ Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=60, st
           </select>
           <span class="ajuda" id="data-ajuda" aria-live="polite">{next ? `Concurso ${next.number}` : ''}</span>
         </div>
+        {next && prize && (
+          <section class="premio" id="premio" data-draw={drawId(next)} aria-label={`Prêmios do concurso ${next.number}`}>
+            <p><strong>Próximo sorteio: concurso {next.number}</strong><br />{brDate(next.date)} às {spTime(next.scheduled_at!)}</p>
+            <dl>
+              <div class="maior"><dt>Prêmio estimado da sena</dt><dd>{reais(prize.estimated)}</dd></div>
+              {([['Quina', prize.quina], ['Quadra', prize.quadra]] as const).map(([name, value]) => value && (
+                <div><dt>{name}, estimativa</dt><dd>cerca de {reais(value)}</dd><dd class="cada">por aposta premiada</dd></div>
+              ))}
+            </dl>
+            <p class="fonte">Prêmio da sena: CAIXA{prize.via && `, segundo ${prize.via}`}, dados de {brDate(spDate(prize.asOf))}.{prize.basis && ` Quina e quadra: estimativa do GatoSena para uma aposta de 6 dezenas, com ${prize.basis === 'virada' ? '5% do rateio da arrecadação do concurso para cada faixa. A quina já está sem os 30% de imposto de renda, e a quadra é isenta.' : `o rateio do concurso ${prize.basisDraw}.`} O valor real depende do número de ganhadores.`}</p>
+          </section>
+        )}
         <div class="campo">
           <label for="quantidade">Quantidade de dezenas</label>
           <select id="quantidade" name="quantidade" disabled aria-describedby="quantidade-ajuda">
@@ -38,8 +53,10 @@ Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=60, st
         <button class="botao gerar" id="gerar" type="submit" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="5" cy="10.5" rx="2.2" ry="3"/><ellipse cx="9.4" cy="5.6" rx="2.2" ry="3.1"/><ellipse cx="14.6" cy="5.6" rx="2.2" ry="3.1"/><ellipse cx="19" cy="10.5" rx="2.2" ry="3"/><path d="M12 11c3.4 0 6.3 4 6.3 7 0 2.200-1.700 3.200-3.300 2.800-1.100-.3-2-.6-3-.6s-1.900.3-3 .6c-1.600.4-3.300-.6-3.300-2.800 0-3 2.900-7 6.300-7z"/></svg>
           <span id="gerar-texto">Gerar minha combinação</span>
+          <span class="avanco" aria-hidden="true"></span>
         </button>
         <p class="aviso">Simulação gratuita, sem garantia de acerto.</p>
+        <p class="aviso processo">Usamos um processo estatístico avançado. A geração costuma levar poucos segundos.</p>
         <div class="falha" id="falha" role="alert" hidden><p></p><button type="button" class="botao texto" id="tentar">Tentar novamente</button></div>
         <noscript><p class="falha">Para gerar uma combinação, ative o JavaScript do navegador.</p></noscript>
       </form>
@@ -51,7 +68,8 @@ Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=60, st
         <img src="/brand/mascote-240.webp" width="240" height="321" alt="" loading="lazy" />
         <div><h2 id="resultado-titulo" tabindex="-1">Sua combinação está pronta.</h2><p id="resultado-contexto"></p></div>
       </div>
-      <ol class="dezenas" id="dezenas" aria-label="Dezenas da combinação"></ol>
+      <ol class="contagem" id="dezenas" aria-label="Dezenas da combinação"></ol>
+      <p class="nota explica" id="contagem-nota" hidden></p>
       <div class="acoes">
         <button type="button" class="botao" id="copiar">Copiar números</button>
         <button type="button" class="botao leve" id="abrir-opcoes" aria-expanded="false" aria-controls="opcoes" hidden={flag ? !flag.sharing_enabled : undefined}>Compartilhar combinação</button>
@@ -82,7 +100,7 @@ Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=60, st
       <p class="nota">Combinação gerada por simulação. Não há garantia de acerto.</p>
     </section>
     <section class="historico cartao" id="historico" aria-labelledby="historico-titulo" hidden>
-      <h2 id="historico-titulo">Resultados históricos do estudo</h2>
+      <h2 id="historico-titulo">Resultados históricos desta combinação</h2>
       <div id="historico-corpo"></div>
     </section>
     {flag?.support_enabled && supportProvider && (

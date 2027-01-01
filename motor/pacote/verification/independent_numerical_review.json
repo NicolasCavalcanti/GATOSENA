@@ -1,0 +1,229 @@
+{
+  "review_type": "independent integrated numerical audit",
+  "new_training_performed": false,
+  "historical_predictions_recomputed": false,
+  "checks": [
+    {
+      "check": "both_backtest_tables_have_2480_rows",
+      "passed": true
+    },
+    {
+      "check": "reference_keys_unique",
+      "passed": true
+    },
+    {
+      "check": "exact_same_method_contest_key_set",
+      "passed": true
+    },
+    {
+      "check": "all_2480_selections_results_hits_and_prizes_identical",
+      "passed": true,
+      "compared_columns": [
+        "date",
+        "selected_numbers",
+        "actual_numbers",
+        "matched_numbers",
+        "hits",
+        "all_six_inside_ticket",
+        "sena",
+        "quina",
+        "quadra"
+      ],
+      "differences": []
+    },
+    {
+      "check": "all_2480_hits_and_prizes_independently_recalculated",
+      "passed": true
+    },
+    {
+      "check": "snapshot_vs_replay_all_60_marginals",
+      "passed": true,
+      "max_absolute_difference": 0.0,
+      "tolerance": 1e-12
+    },
+    {
+      "check": "snapshot_vs_original_source_all_60_marginals",
+      "passed": true,
+      "max_absolute_difference": 8.326672684688674e-17,
+      "tolerance": 1e-12
+    },
+    {
+      "check": "snapshot_vs_replay_twenty_joint_probability",
+      "passed": true,
+      "max_absolute_difference": 0.0,
+      "tolerance": 1e-12
+    },
+    {
+      "check": "ensemble_twenty_snapshot_and_replay_golden",
+      "passed": true,
+      "selected_numbers": [
+        4,
+        5,
+        10,
+        11,
+        16,
+        17,
+        23,
+        25,
+        32,
+        33,
+        34,
+        35,
+        37,
+        41,
+        43,
+        44,
+        46,
+        51,
+        53,
+        54
+      ]
+    },
+    {
+      "check": "ensemble_nine_snapshot_and_replay_golden",
+      "passed": true
+    },
+    {
+      "check": "ensemble_nine_model_joint_probability_reproduced",
+      "passed": true,
+      "max_absolute_difference": 0.0
+    },
+    {
+      "check": "ridge_nine_golden",
+      "passed": true
+    },
+    {
+      "check": "consensus_nine_to_seven_golden",
+      "passed": true
+    },
+    {
+      "check": "consensus_twenty_golden",
+      "passed": true
+    },
+    {
+      "check": "existing_vs_refitted_snapshot_all_60_marginals",
+      "passed": true,
+      "max_absolute_difference": 0.0,
+      "tolerance": 1e-09
+    },
+    {
+      "check": "existing_vs_refitted_snapshot_same_twenty_ticket",
+      "passed": true
+    },
+    {
+      "check": "existing_vs_refitted_snapshot_joint_probability",
+      "passed": true,
+      "max_absolute_difference": 0.0,
+      "tolerance": 1e-09
+    },
+    {
+      "check": "example_json_schemas_valid",
+      "passed": true,
+      "example_count": 12,
+      "examples": [
+        {
+          "file": "consensus20_replay.json",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "file": "consensus20_replay.response.json",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "file": "consensus20_snapshot.json",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "file": "consensus20_snapshot.response.json",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "file": "consensus7_from9.json",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "file": "consensus7_from9.response.json",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "file": "ensemble9_snapshot.json",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "file": "ensemble9_snapshot.response.json",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "file": "ridge9_snapshot.json",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "file": "ridge9_snapshot.response.json",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "file": "uniform20.json",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "file": "uniform20.response.json",
+          "passed": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "check": "live_response_schema_snapshot20",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "check": "live_response_schema_replay20",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "check": "live_response_schema_snapshot9",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "check": "live_response_schema_ridge9",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "check": "live_response_schema_consensus7",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "check": "live_response_schema_consensus20",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "check": "live_response_schema_refitted20",
+      "passed": true,
+      "errors": []
+    }
+  ],
+  "backtest_rows_checked": 2480,
+  "all_checks_passed": true,
+  "check_count": 25,
+  "source_csv_sha256": {
+    "verification/backtest20/backtest.csv": "4091b687b74ae7a584ecb683c40740dd161f5e4328262f16f4d1b51b569e0685",
+    "assets/backtest/reference_backtest_20.csv": "fffabb69d2361fe215528ee5648e47f997cb488404b60348e8696a19cb497870"
+  }
+}

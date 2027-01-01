@@ -7,5 +7,5 @@ export interface EngineInput {
   version: string;
   params: Record<string, unknown>;
 }
-export interface EngineOutput { numbers: number[]; seed?: string }
+export interface EngineOutput { numbers: number[]; seed?: string; predictionId?: string }
 export interface EngineAdapter { generate(input: EngineInput, signal: AbortSignal): Promise<EngineOutput> }

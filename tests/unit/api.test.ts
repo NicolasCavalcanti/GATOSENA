@@ -15,9 +15,9 @@ import { GET as shareCard } from '../../src/pages/api/v1/shares/[id]/card';
 import { ACTIONS } from '../../src/lib/admin-actions';
 import type { Db } from '../../src/lib/db';
 import { cleanup } from '../../src/lib/maintenance';
-import { importHistory, publishHistory } from '../../src/lib/history';
+import { computeHistory, importHistory, isConsistent, publishHistory } from '../../src/lib/history';
 import { sha256 } from '../../src/lib/crypto';
-import { freshDb, hit, Jar, seedDraw, seedEngine } from './helpers';
+import { freshDb, hit, Jar, officialDraws, seedDraw, seedEngine, seedResults } from './helpers';
 
 const spec = parse(readFileSync('docs/GatoSena_Contrato_API_v1.yaml', 'utf8'));
 const ajv = new (Ajv as any)({ strict: false, allErrors: true, discriminator: false }); (formats as any)(ajv);
@@ -213,24 +213,71 @@ describe('cards e links', () => {
   });
 });
 
-describe('histórico', () => {
+describe('resultados históricos da combinação', () => {
+  /** Confere RN03: quatro, cinco ou seis dezenas marcadas para cada concurso da faixa. */
+  const rules = (h: any) => {
+    for (const [k, size] of [['four', 4], ['five', 5], ['six', 6]] as const) {
+      const marks = h.numbers.map((x: any) => x[k]), total = h.exactMatches[k];
+      expect(marks.reduce((a: number, b: number) => a + b, 0)).toBe(total * size);
+      expect(h.draws.filter((g: any) => g.hits.length === size)).toHaveLength(total);
+      if (total) expect(marks.filter(Boolean).length).toBeGreaterThanOrEqual(size); else expect(marks.every((x: number) => x === 0)).toBe(true);
+    }
+  };
+  const day = (i: number) => `2026-01-${String(i).padStart(2, '0')}`;
+  test('sete dezenas com cinco quadras e uma quina: cada concurso conta uma vez, na faixa exata', async () => {
+    // O motor de teste devolve 48, 50, 52, 54, 56, 58 e 60.
+    await seedResults(d, [[48, 50, 52, 54, 1, 2], [48, 50, 52, 56, 1, 2], [48, 50, 54, 58, 3, 4], [48, 52, 54, 60, 5, 6], [50, 52, 56, 60, 7, 8], [48, 50, 52, 54, 56, 9], [1, 2, 3, 4, 5, 6], [48, 50, 52, 1, 2, 3]]
+      .map((n, i) => ({ number: i + 1, date: day(i + 1), numbers: n.sort((a, b) => a - b) })));
+    const a = (await sim({ body: { drawId: draw.id, numberCount: 7 } })).json; conforms('ReadySimulation', a); rules(a.history);
+    expect(a.history).toMatchObject({ numberCount: 7, sampleSize: 8, firstDraw: 1, lastDraw: 8, periodStart: day(1), periodEnd: day(8), exactMatches: { four: 5, five: 1, six: 0 } });
+    expect(a.history.numbers.map((x: any) => x.number)).toEqual(a.numbers);
+    expect(a.history.numbers.map((x: any) => [x.four, x.five, x.six])).toEqual([[4, 1, 0], [4, 1, 0], [4, 1, 0], [3, 1, 0], [2, 1, 0], [1, 0, 0], [2, 0, 0]]);
+    expect(a.history.draws[0]).toEqual({ number: 6, date: day(6), hits: [48, 50, 52, 54, 56] });
+  });
+  test('nos 3.099 concursos oficiais, de 6 a 20 dezenas, tudo confere com uma conta independente', async () => {
+    const all = officialDraws(); await seedResults(d, all); const target = await seedDraw(d, 3100);
+    for (let c = 6; c <= 20; c++) {
+      if (c % 9 === 6) jar = await open();
+      const r = (await sim({ body: { drawId: target.id, numberCount: c } })).json, h = r.history; conforms('ReadySimulation', r); rules(h);
+      const hits = all.map((x) => ({ ...x, hits: x.numbers.filter((n) => r.numbers.includes(n)) })), of = (size: number) => hits.filter((x) => x.hits.length === size);
+      expect([h.sampleSize, h.periodStart, h.periodEnd]).toEqual([3099, all[0]!.date, all.at(-1)!.date]);
+      expect(h.exactMatches).toEqual({ four: of(4).length, five: of(5).length, six: of(6).length });
+      expect(h.numbers).toEqual(r.numbers.map((n: number) => ({ number: n, four: of(4).filter((x) => x.hits.includes(n)).length, five: of(5).filter((x) => x.hits.includes(n)).length, six: of(6).filter((x) => x.hits.includes(n)).length })));
+      expect(h.draws).toEqual(hits.filter((x) => x.hits.length >= 4).reverse().map((x) => ({ number: x.number, date: x.date, hits: x.hits })));
+    }
+  });
+  test('sem coincidências, todos os contadores são zero; resultado novo não muda o que já foi emitido', async () => {
+    await seedResults(d, [{ number: 1, date: day(1), numbers: [1, 2, 3, 4, 5, 6] }]);
+    const a = (await sim()).json; rules(a.history); expect(a.history.exactMatches).toEqual({ four: 0, five: 0, six: 0 }); expect(a.history.draws).toEqual([]);
+    await seedResults(d, [{ number: 2, date: day(2), numbers: [50, 52, 54, 56, 58, 60] }]);
+    const [e] = await d.query('select result_id from gs.executions where id = $1', [a.id]);
+    expect(await computeHistory(e!.result_id)).toEqual(a.history); expect((await hit(readSim, { jar, params: { id: a.id } })).json.history).toEqual(a.history);
+    const b = (await sim()).json.history; rules(b); expect([b.sampleSize, b.exactMatches.six, b.numbers.every((x: any) => x.six === 1)]).toEqual([2, 1, true]);
+  });
+  test('somas que não fecham são recusadas', () => {
+    const n = [1, 2, 3, 4, 5, 6].map((number) => ({ number, four: number < 5 ? 1 : 0, five: 0, six: 0 }));
+    expect(isConsistent(3, [2, 0, 0, 0, 1, 0, 0], n)).toBe(true);
+    expect(isConsistent(3, [1, 0, 0, 0, 2, 0, 0], n)).toBe(false); // dois concursos na faixa, dezenas de um só
+    expect(isConsistent(3, [1, 0, 0, 0, 1, 1, 0], n)).toBe(false); // quina sem cinco dezenas marcadas
+    expect(isConsistent(4, [2, 0, 0, 0, 1, 0, 0], n)).toBe(false); // concurso fora das faixas
+  });
+});
+
+describe('avaliação interna do algoritmo', () => {
   const setup = async () => {
     const cfg = await seedEngine(d);
     for (let i = 1; i <= 4; i++) await d.query(`insert into gs.draws (number, date, status, numbers, source, confirmed_at) values ($1, $2, 'drawn', '{1,2,3,4,5,6}', 'admin', now())`, [i, `2026-01-0${i}`]);
     return cfg;
   };
   const rows = [[1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 60], [1, 2, 3, 4, 59, 60], [55, 56, 57, 58, 59, 60]].map((selection, i) => ({ number: i + 1, selection, dataCutoff: `2025-12-3${i % 2}` }));
-  test('recalcula coincidências, soma a amostra, preserva zeros e congela na execução', async () => {
+  test('recalcula coincidências e fica ligada à geração, sem aparecer na resposta pública', async () => {
     const cfg = await setup(), base = { engineVersion: cfg.version, numberCount: 6, protocol: 'p1', evaluationType: 'pre_draw' as const };
     const id = await importHistory(d, { ...base, draws: rows }, 't');
     expect((await d.query('select matches from gs.history_snapshots'))[0]!.matches).toEqual([1, 0, 0, 0, 1, 1, 1]);
-    expect((await sim()).json.history.status).toBe('unavailable');
     await publishHistory(d, id, 't');
-    const a = (await sim()).json; conforms('ReadySimulation', a); expect(a.history).toMatchObject({ sampleSize: 4, exactMatches: { four: 1, five: 1, six: 1 } });
-    await publishHistory(d, await importHistory(d, { ...base, draws: rows.slice(3) }, 't'), 't');
-    expect((await sim()).json.history.exactMatches).toEqual({ four: 0, five: 0, six: 0 });
-    expect((await hit(readSim, { jar, params: { id: a.id } })).json.history).toEqual(a.history);
-    expect((await sim({ body: { drawId: draw.id, numberCount: 7 } })).json.history.status).toBe('unavailable');
+    const a = (await sim()).json; expect((await d.query('select history_id from gs.executions where id = $1', [a.id]))[0]!.history_id).toBe(id);
+    // A avaliação tem quadra, quina e sena; a combinação exibida, nenhuma.
+    expect(a.history).toMatchObject({ sampleSize: 4, exactMatches: { four: 0, five: 0, six: 0 } });
   });
   test('recusa corte posterior, concurso repetido e concurso sem resultado oficial', async () => {
     const cfg = await setup(), base = { engineVersion: cfg.version, numberCount: 6, protocol: 'p', evaluationType: 'pre_draw' as const };

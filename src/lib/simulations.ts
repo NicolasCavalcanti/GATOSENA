@@ -6,7 +6,7 @@ import { activeEngine, type EngineConfig } from './engine/configs';
 import { engineAdapter } from './engine';
 import type { EngineInput } from './engine/types';
 import { ApiError, MESSAGES, type ErrorCode } from './errors';
-import { historyView, publishedHistoryId } from './history';
+import { combinationHistory, publishedHistoryId } from './history';
 import { limit } from './limits';
 import { track } from './metrics';
 import { normalizeNumbers } from './numbers';
@@ -45,17 +45,17 @@ export async function simulationView(e: Execution, requestId: string) {
     const code = e.error_code ?? 'ENGINE_UNAVAILABLE';
     return { ...base, error: { code, message: MESSAGES[code], requestId } };
   }
-  return { ...base, draw: e.draw, numbers: e.numbers!, numberCount: e.number_count, generatedAt: e.generated_at!.toISOString(), history: await historyView(e.history_id) };
+  return { ...base, draw: e.draw, numbers: e.numbers!, numberCount: e.number_count, generatedAt: e.generated_at!.toISOString(), history: await combinationHistory(e.result_id) };
 }
 
 /** Encerra uma tentativa. Só age sobre a tentativa ainda pendente, então respostas atrasadas são ignoradas. */
-async function finish(resultId: string, attempt: number, out: { numbers: number[]; seed?: string } | { error: ErrorCode }) {
+async function finish(resultId: string, attempt: number, out: { numbers: number[]; seed?: string; predictionId?: string } | { error: ErrorCode }) {
   const ok = 'numbers' in out;
   await (await db()).tx(async (q) => {
     const rows = await q.query(
-      `update gs.numerical_results set status = $3, numbers = $4, seed = $5, error_code = $6, completed_at = now()
+      `update gs.numerical_results set status = $3, numbers = $4, seed = $5, error_code = $6, prediction_id = $7, completed_at = now()
        where id = $1 and attempt = $2 and status = 'pending' ${ok ? 'and deadline_at > now()' : ''} returning id`,
-      [resultId, attempt, ok ? 'ready' : 'failed', ok ? out.numbers : null, ok ? out.seed ?? null : null, ok ? null : out.error]);
+      [resultId, attempt, ok ? 'ready' : 'failed', ok ? out.numbers : null, ok ? out.seed ?? null : null, ok ? null : out.error, ok ? out.predictionId ?? null : null]);
     if (!rows.length) return;
     await q.query(
       `update gs.executions set status = $3, error_code = $4, generated_at = $5, expires_at = $6 where result_id = $1 and attempt = $2 and status = 'pending'`,
@@ -71,7 +71,7 @@ async function work(cfg: EngineConfig, input: EngineInput, resultId: string, att
     const out = await Promise.race([engineAdapter(cfg.adapter)!.generate(input, signal), expired]);
     const numbers = normalizeNumbers(out?.numbers, input.numberCount);
     if (!numbers) throw new Error('saída do motor inválida');
-    await finish(resultId, attempt, { numbers, seed: out.seed === undefined ? undefined : String(out.seed) });
+    await finish(resultId, attempt, { numbers, seed: out.seed === undefined ? undefined : String(out.seed), predictionId: out.predictionId });
   } catch (e) {
     console.error(JSON.stringify({ level: 'error', msg: 'engine_failed', count: input.numberCount, error: (e as Error).message }));
     await finish(resultId, attempt, { error: signal.aborted ? 'GENERATION_TIMEOUT' : 'ENGINE_UNAVAILABLE' });

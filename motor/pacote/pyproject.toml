@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "payday-megasena-engine"
+version = "1.0.0"
+description = "Reproducible PayDay Mega-Sena calculation engine and model snapshot"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy==2.3.5", "scipy==1.17.0", "scikit-learn==1.8.0", "threadpoolctl==3.6.0"]
+
+[project.optional-dependencies]
+ensemble = ["ephem==4.2.1", "openpyxl==3.1.5", "tzdata==2026.6"]
+
+[project.scripts]
+payday-engine = "payday_engine.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

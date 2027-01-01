@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0.0",
+  "engine_version": "1.0.0",
+  "request": {
+    "contest": 3100,
+    "draw_date": "2027-01-01",
+    "method": "uniform",
+    "mode": "snapshot",
+    "ticket_size": 20,
+    "candidate_size": 20,
+    "price_per_simple_cents": null,
+    "price_as_of": null
+  },
+  "selected_numbers": [
+    1,
+    16,
+    17,
+    18,
+    19,
+    20,
+    25,
+    26,
+    27,
+    28,
+    29,
+    32,
+    34,
+    37,
+    39,
+    41,
+    42,
+    52,
+    53,
+    60
+  ],
+  "selected_numbers_formatted": "01 16 17 18 19 20 25 26 27 28 29 32 34 37 39 41 42 52 53 60",
+  "theoretical_reference": {
+    "ticket_size": 20,
+    "draw_size": 6,
+    "population_size": 60,
+    "simple_combinations": 38760,
+    "total_outcomes": 50063860,
+    "sena_probability": {
+      "numerator": 102,
+      "denominator": 131747,
+      "value": 0.0007742111774841173,
+      "percent": 0.07742111774841173,
+      "one_in": 1291.637254901961
+    },
+    "hit_distribution": [
+      0.07666967748791244,
+      0.26286746567284264,
+      0.34683901720722293,
+      0.22497665981009055,
+      0.07548558980470144,
+      0.012387378839745876,
+      0.0007742111774841173
+    ],
+    "expected_hits": 2.0,
+    "variance_hits": 1.2203389830508478,
+    "cost": null,
+    "assumptions": "uniform independent 6-of-60 draws; complete ticket, no reduced wheel"
+  },
+  "model_joint_probability": null,
+  "model_marginals": null,
+  "decision": {
+    "method": "uniform_seeded_selection",
+    "seed": 20261229
+  },
+  "candidate_decisions": null,
+  "component_marginals": null,
+  "metadata": {
+    "forecast_recomputed_from_weights": false,
+    "schedule_verified_live": false,
+    "history_first_contest": 1,
+    "history_last_contest": 3099,
+    "history_last_date": "2026-12-15",
+    "history_csv_sha256": "05514651d2d1eac0d3228d2eae48e4a087bbd8aa84eb3ead6c193eb9ce7ffc53",
+    "evaluation_status": "exploratory_reused_history",
+    "real_world_predictive_advantage_established": false,
+    "number_order": "indices 0..59 are numbers 1..60",
+    "probability_interpretation": "Uniform reference is exact under a fair draw; ensemble probability is model-implied; Ridge and consensus have no joint probability.",
+    "schedule_source": "Caller-supplied civil date; no live schedule query",
+    "bet_submission_performed": false
+  }
+}

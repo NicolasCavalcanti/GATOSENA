@@ -9,3 +9,6 @@ dist/
 test-results/
 playwright-report/
 *.log
+__pycache__/
+*.egg-info/
+.venv/

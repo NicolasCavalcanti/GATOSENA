@@ -55,10 +55,20 @@ img, svg { max-width: 100%; }
 .campo select[aria-invalid=true] { border-color: var(--erro); border-width: 2px; }
 .ajuda { min-height: 1.5em; line-height: 1.5; color: #35544a; }
 .erro { color: var(--erro); font-weight: 600; }
-.gerar { width: 100%; min-height: 56px; font-size: 1.125rem; }
+.premio { margin: 0 0 18px; padding: 14px 16px; border-radius: 14px; background: #eef4e9; }
+.premio p { margin: 0; } .premio .fonte { margin-top: 10px; font-size: .875rem; color: #35544a; }
+.premio dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 10px 0 0; } .premio dl div { min-width: 0; }
+.premio .maior { grid-column: 1 / -1; } .premio dt { font-size: .9375rem; } .premio dd { margin: 0; font-weight: 700; } .premio .maior dd { font-size: 1.25rem; color: var(--esmeralda); }
+.premio dd.cada { font-weight: 400; font-size: .9375rem; line-height: 1.4; }
+.gerar { position: relative; overflow: hidden; width: 100%; min-height: 56px; font-size: 1.125rem; }
 .gerar svg { width: 24px; height: 24px; fill: var(--ouro); flex: none; }
 .gerar:disabled svg { fill: #45594f; }
+/* Avanço no botão: cresce enquanto o pedido está em andamento e só completa quando a resposta chega. */
+.avanco { position: absolute; inset: auto 0 0; height: 6px; background: var(--esmeralda); transform: scaleX(0); transform-origin: left; opacity: 0; }
+[aria-busy=true] .avanco { opacity: 1; transform: scaleX(.94); transition: transform 15s cubic-bezier(.05,.7,.2,1); }
+.concluido .avanco { opacity: 1; background: var(--ouro); transform: scaleX(1); transition: transform .2s ease-out; }
 .aviso { margin: 12px 0 0; text-align: center; color: #35544a; }
+.processo { margin-top: 6px; font-size: .9375rem; }
 .falha { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: #fbeceb; color: #7a1616; }
 .falha p { margin: 0 0 8px; }
 
@@ -70,7 +80,12 @@ img, svg { max-width: 100%; }
 .resultado .cabeca h1 { font-size: clamp(1.3rem, 1rem + 1.6vw, 2rem); margin: 0 0 4px; }
 .resultado .cabeca p { margin: 0; }
 .dezenas { list-style: none; margin: 22px auto; padding: 0; display: grid; justify-content: center; gap: 12px; grid-template-columns: repeat(var(--col, 5), minmax(0, 72px)); }
-.dezenas li { aspect-ratio: 1; border-radius: 999px; background: var(--creme); color: var(--profundo); box-shadow: 0 0 0 3px var(--ouro); display: grid; place-items: center; font: 700 clamp(1.2rem, 1rem + 1.6vw, 1.75rem)/1 var(--corpo); font-variant-numeric: tabular-nums; animation: surge .22s ease-out backwards; }
+.dezenas li, .contagem .bola { aspect-ratio: 1; border-radius: 999px; background: var(--creme); color: var(--profundo); box-shadow: 0 0 0 3px var(--ouro); display: grid; place-items: center; font: 700 clamp(1.2rem, 1rem + 1.6vw, 1.75rem)/1 var(--corpo); font-variant-numeric: tabular-nums; animation: surge .22s ease-out backwards; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.contagem { list-style: none; margin: 22px auto; padding: 0; display: grid; justify-content: center; gap: 18px 12px; grid-template-columns: repeat(auto-fit, 86px); max-width: calc(var(--largo, 6) * 98px); }
+.contagem li { position: relative; display: grid; gap: 3px; margin: 0; } .contagem .bola { width: 68px; margin: 0 auto 7px; }
+.vez { display: flex; gap: 4px; justify-content: center; font-size: .875rem; line-height: 1.35; } .vez strong { font-variant-numeric: tabular-nums; } .vez .marca { color: #f0c65a; font-weight: 700; } .vez.zero, .vez.zero .marca { color: #cfe0cf; font-weight: 400; } .vez.zero strong { font-weight: 400; }
+.resultado .nota.explica { max-width: 62ch; margin: 0 auto 20px; font-size: .9375rem; }
 @keyframes surge { from { transform: scale(.85); opacity: 0; } }
 .acoes { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .acoes > * { flex: 1 1 220px; max-width: 340px; }
@@ -91,6 +106,11 @@ img, svg { max-width: 100%; }
 .historico { margin-bottom: 32px; }
 .historico dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 16px; }
 .historico dl div { background: var(--creme); border-radius: 16px; padding: 14px 16px; }
+.historico details { margin: 0 0 16px; border-top: 1px solid #e6dcc0; } .historico summary { padding: 12px 0; cursor: pointer; font: 600 1.125rem/1.4 var(--corpo); }
+.concursos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px 24px; font-variant-numeric: tabular-nums; }
+.concursos li { display: grid; gap: 6px; } .rolar-lista { max-height: 360px; overflow-y: auto; }
+.acertos { display: flex; flex-wrap: wrap; gap: 6px; }
+.acertos span { width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center; background: var(--esmeralda); color: var(--creme); font-weight: 700; }
 .historico dt { line-height: 1.35; }
 .historico dd { margin: 4px 0 0; font: 700 1.5rem/1.2 var(--corpo); font-variant-numeric: tabular-nums; }
 
@@ -134,6 +154,7 @@ footer p { margin: 0 0 8px; max-width: 70ch; }
 .pagina h2 { margin-top: 32px; }
 .pagina li { margin-bottom: 6px; }
 .rolar { overflow-x: auto; }
+.rolar + p { margin-top: 16px; }
 .rolar td, .rolar th { text-align: left; vertical-align: top; min-width: 130px; }
 .migalhas { margin-bottom: 16px; }
 .migalhas a { display: inline-flex; min-height: 44px; align-items: center; }

@@ -1,0 +1,77 @@
+{
+  "test_count": 13,
+  "failures": 0,
+  "errors": 0,
+  "successful": true,
+  "future_3100_maximum_absolute_difference": 2.7755575615628914e-17,
+  "historical_replays": [
+    {
+      "contest": 2480,
+      "parameter_cutoff": 2479,
+      "maximum_absolute_probability_difference": 4.163336342344337e-17
+    },
+    {
+      "contest": 2529,
+      "parameter_cutoff": 2479,
+      "maximum_absolute_probability_difference": 5.551115123125783e-17
+    },
+    {
+      "contest": 2530,
+      "parameter_cutoff": 2529,
+      "maximum_absolute_probability_difference": 4.163336342344337e-17
+    },
+    {
+      "contest": 3079,
+      "parameter_cutoff": 3029,
+      "maximum_absolute_probability_difference": 0.0
+    },
+    {
+      "contest": 3080,
+      "parameter_cutoff": 3079,
+      "maximum_absolute_probability_difference": 2.7755575615628914e-17
+    },
+    {
+      "contest": 3099,
+      "parameter_cutoff": 3079,
+      "maximum_absolute_probability_difference": 5.551115123125783e-17
+    }
+  ],
+  "future_3100_nine": [
+    5,
+    11,
+    14,
+    16,
+    41,
+    44,
+    52,
+    54,
+    56
+  ],
+  "future_3100_twenty": [
+    1,
+    5,
+    6,
+    8,
+    10,
+    11,
+    14,
+    16,
+    23,
+    25,
+    36,
+    41,
+    43,
+    44,
+    50,
+    51,
+    52,
+    53,
+    54,
+    56
+  ],
+  "protocol_id": "ridge_var_lag3_v02_frozen",
+  "dependency_versions": {
+    "numpy": "2.3.5"
+  },
+  "integration": "Copy ridge.py into src/payday_engine; copy test_ridge.py into tests. Default test fixture paths are assets/data/history.csv and assets/forecasts/source_ridge.json."
+}

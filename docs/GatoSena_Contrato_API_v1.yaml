@@ -307,26 +307,49 @@ components:
     AvailableHistory:
       type: object
       additionalProperties: false
-      required: [status, numberCount, unit, sampleSize, periodStart, periodEnd, updatedAt, evaluationType, exactMatches, notice]
-      description: Uma seleção por concurso; contagens exatas não são número de prêmios. Soma das três contagens <= sampleSize; periodStart <= periodEnd. numberCount deve corresponder à execução que contém este resumo. updatedAt refere-se ao resumo congelado, não à consulta atual.
+      required: [status, numberCount, unit, sampleSize, firstDraw, lastDraw, periodStart, periodEnd, updatedAt, evaluationType, exactMatches, numbers, draws, notice]
+      description: >-
+        Conferência da combinação desta execução com todos os concursos da base usada para gerá-la. Cada concurso entra uma vez, pela quantidade exata de dezenas coincidentes; não são combinações premiadas.
+        Regra obrigatória: a soma de numbers.four é 4 × exactMatches.four, a de numbers.five é 5 × exactMatches.five e a de numbers.six é 6 × exactMatches.six. Se não fechar, a resposta é UnavailableHistory.
       properties:
         status: {type: string, const: available}
         numberCount: {$ref: '#/components/schemas/NumberCount'}
         unit: {type: string, const: draws}
-        sampleSize: {type: integer, minimum: 1}
+        sampleSize: {type: integer, minimum: 1, description: Concursos conferidos.}
+        firstDraw: {type: integer, minimum: 1}
+        lastDraw: {type: integer, minimum: 1}
         periodStart: {type: string, format: date}
         periodEnd: {type: string, format: date}
-        updatedAt: {type: string, format: date-time}
-        evaluationType: {type: string, enum: [pre_draw, retrospective, exploratory]}
+        updatedAt: {type: string, format: date-time, description: Quando a base de concursos foi gravada.}
+        evaluationType: {type: string, const: retrospective}
         exactMatches:
           type: object
           additionalProperties: false
           required: [four, five, six]
+          description: Total de concursos com exatamente 4, 5 ou 6 dezenas coincidentes.
           properties:
             four: {type: integer, minimum: 0}
             five: {type: integer, minimum: 0}
             six: {type: integer, minimum: 0}
-        notice: {type: string, minLength: 1, description: Explica amostra e natureza da avaliação; em retrospectiva/exploratória informa a limitação expressamente.}
+        numbers:
+          type: array
+          minItems: 6
+          maxItems: 20
+          description: Para cada dezena da combinação, em quantos desses concursos ela esteve entre os acertos.
+          items:
+            type: object
+            additionalProperties: false
+            required: [number, four, five, six]
+            properties: {number: {type: integer, minimum: 1, maximum: 60}, four: {type: integer, minimum: 0}, five: {type: integer, minimum: 0}, six: {type: integer, minimum: 0}}
+        draws:
+          type: array
+          description: Concursos com 4 ou mais dezenas coincidentes, do mais recente ao mais antigo, com as dezenas acertadas.
+          items:
+            type: object
+            additionalProperties: false
+            required: [number, date, hits]
+            properties: {number: {type: integer, minimum: 1}, date: {type: string, format: date}, hits: {type: array, minItems: 4, maxItems: 6, uniqueItems: true, items: {type: integer, minimum: 1, maximum: 60}}}
+        notice: {type: string, minLength: 1, description: Explica que a conferência é retrospectiva e não aumenta a chance no próximo sorteio.}
     UnavailableHistory:
       type: object
       additionalProperties: false

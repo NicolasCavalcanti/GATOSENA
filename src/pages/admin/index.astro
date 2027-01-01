@@ -1,8 +1,10 @@
 ---
+import Previsoes from '../../components/Previsoes.astro';
 import Base from '../../layouts/Base.astro';
 import { currentAdmin } from '../../lib/admin';
 import { db } from '../../lib/db';
 import { engineAdapter } from '../../lib/engine';
+import { METHODS, METHOD_NAMES } from '../../lib/engine/predictions';
 import { launchPending } from '../../lib/launch';
 import { flags } from '../../lib/settings';
 import { brDate, spDate, spTime } from '../../lib/time';
@@ -26,7 +28,7 @@ const when = (v: Date | null) => (v ? `${brDate(spDate(v))} ${spTime(v)}` : 'nun
 const ok = Astro.url.searchParams.get('ok'), erro = Astro.url.searchParams.get('erro');
 const m = Object.fromEntries(metrics.map((x) => [x.event, x.mes ?? 0]));
 const rate = (a: string, b: string) => (m[b] ? `${Math.round((100 * (m[a] ?? 0)) / m[b])}% (${m[a] ?? 0} de ${m[b]})` : 'sem dados');
-const LABEL: Record<string, string> = { simulation_enabled: 'Geração', sharing_enabled: 'Compartilhamento', support_enabled: 'Apoio', ads_enabled: 'Anúncios' };
+const LABEL: Record<string, string> = { simulation_enabled: 'Geração', sharing_enabled: 'Compartilhamento', support_enabled: 'Apoio', ads_enabled: 'Anúncios', manual_confirmation_long: 'Confirmação manual vale até o sorteio' };
 ---
 <Base title="Administração | GatoSena" description="Área restrita." path="/admin" noindex bare>
   <div class="limite pagina adm">
@@ -41,6 +43,9 @@ const LABEL: Record<string, string> = { simulation_enabled: 'Geração', sharing
       <div class="rolar" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Concurso</th><th>Data</th><th>Horário</th><th>Fonte</th><th>Confirmado</th></tr></thead><tbody>
         {upcoming.map((u) => <tr><td>{u.number}</td><td>{brDate(u.date)}</td><td>{u.scheduled_at ? spTime(u.scheduled_at) : 'falta confirmar'}</td><td>{u.source}</td><td>{when(u.confirmed_at)}</td></tr>)}</tbody></table></div>
       <form method="post" action="/api/admin"><input type="hidden" name="acao" value="atualizar_fonte" /><button class="botao leve">Atualizar pela fonte oficial</button></form>
+      <details open><summary>Atualizar com a resposta oficial da CAIXA</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="importar_caixa" />
+        <p>Depois de cada sorteio, <a href="https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena" target="_blank" rel="noopener noreferrer">abra a resposta oficial</a>, selecione tudo, copie e cole abaixo. Isso grava o resultado, o próximo concurso, a estimativa e o acumulado.</p>
+        <label>Conteúdo copiado <textarea name="json" rows="5" required></textarea></label><label>Horário do próximo sorteio em Brasília <input name="hora" type="time" /></label><button class="botao">Conferir e gravar</button></form></details>
       <details><summary>Confirmar data e horário de um concurso</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="confirmar_concurso" />
         <label>Concurso <input name="numero" inputmode="numeric" required value={upcoming[0]?.number} /></label><label>Data <input name="data" type="date" required value={upcoming[0]?.date} /></label><label>Horário do sorteio em Brasília <input name="hora" type="time" required /></label><label>Fonte oficial consultada <input name="motivo" required /></label><button class="botao">Confirmar</button></form></details>
       <details><summary>Importar resultados oficiais</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="importar_resultados" />
@@ -48,18 +53,21 @@ const LABEL: Record<string, string> = { simulation_enabled: 'Geração', sharing
     </section>
 
     <section class="cartao"><h2>Motor</h2>
-      {engines.map((e) => <div class="item"><p><strong>{e.version}</strong> ({e.adapter}{engineAdapter(e.adapter) ? '' : ', não configurado neste ambiente'}). {e.published ? 'Publicado.' : 'Não publicado.'} Tamanhos homologados: {e.supported.length ? e.supported.join(', ') : 'nenhum'}.</p>
+      {engines.map((e) => <div class="item"><p><strong>{e.version}</strong> ({e.adapter}{e.params.method && `, ${METHOD_NAMES[e.params.method as keyof typeof METHOD_NAMES]}`}{engineAdapter(e.adapter) ? '' : ', não configurado neste ambiente'}). {e.published ? 'Publicado.' : 'Não publicado.'} Tamanhos homologados: {e.supported.length ? e.supported.join(', ') : 'nenhum'}.</p>
         {e.verification?.matriz?.some((x: any) => !x.ok) && <p>Falhas: {e.verification.matriz.filter((x: any) => !x.ok).map((x: any) => `${x.numberCount} (${x.error})`).join('; ')}</p>}
         {e.adapter !== 'test-double' && <div class="linha"><form method="post" action="/api/admin"><input type="hidden" name="acao" value="homologar_motor" /><input type="hidden" name="id" value={e.id} /><button class="botao leve">Homologar 6 a 20</button></form>
           {e.published ? <form method="post" action="/api/admin" class="linha"><input type="hidden" name="acao" value="despublicar_motor" /><input type="hidden" name="id" value={e.id} /><input name="motivo" aria-label="Motivo" placeholder="Motivo" required /><button class="botao leve">Retirar</button></form>
             : <form method="post" action="/api/admin"><input type="hidden" name="acao" value="publicar_motor" /><input type="hidden" name="id" value={e.id} /><button class="botao" disabled={!e.verified_at}>Publicar</button></form>}</div>}</div>)}
       <details><summary>Cadastrar versão do motor</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="cadastrar_motor" />
-        <label>Versão <input name="versao" required /></label><label>Adaptador <select name="adaptador"><option value="http">Serviço HTTP (ENGINE_URL)</option><option value="process">Programa local (ENGINE_COMMAND)</option></select></label><label>Parâmetros internos em JSON <textarea name="parametros" rows="3"></textarea></label><button class="botao">Cadastrar</button></form></details>
+        <label>Versão <input name="versao" required /></label><label>Adaptador <select name="adaptador"><option value="registro">Previsões registradas (motor/calcular.py)</option><option value="http">Serviço HTTP (ENGINE_URL)</option><option value="process">Programa local (ENGINE_COMMAND)</option></select></label><label>Método, para previsões registradas <select name="metodo">{METHODS.map((x) => <option value={x} selected={x === 'ridge'}>{METHOD_NAMES[x]}</option>)}</select></label><label>Parâmetros internos em JSON <textarea name="parametros" rows="3"></textarea></label><button class="botao">Cadastrar</button></form></details>
     </section>
 
-    <section class="cartao"><h2>Histórico do estudo</h2>
-      {histories.map((h) => <div class="item"><p>{h.version}, {h.number_count} dezenas, {h.evaluation_type}: {h.sample_size} concursos de {brDate(h.period_start)} a {brDate(h.period_end)}. Faixas de 0 a 6: {h.matches.join(', ')}. {h.published ? 'Publicado.' : 'Não publicado.'}</p>
-        <form method="post" action="/api/admin" class="linha"><input type="hidden" name="id" value={h.id} /><input type="hidden" name="acao" value={h.published ? 'despublicar_historico' : 'publicar_historico'} />{h.published && <input name="motivo" aria-label="Motivo" placeholder="Motivo" required />}<button class="botao leve">{h.published ? 'Retirar' : 'Publicar'}</button></form></div>)}
+    <Previsoes />
+
+    <section class="cartao"><h2>Avaliação interna do algoritmo</h2>
+      <p>Mede a regra de escolha, com um jogo por concurso passado, escolhido só com os sorteios anteriores. Não aparece no site: o público vê a conferência da própria combinação.</p>
+      {histories.map((h) => <div class="item"><p>{h.version}, {h.number_count} dezenas, {h.evaluation_type}: {h.sample_size} concursos de {brDate(h.period_start)} a {brDate(h.period_end)}. Faixas de 0 a 6: {h.matches.join(', ')}. {h.published ? 'Vigente.' : 'Não vigente.'}</p>
+        <form method="post" action="/api/admin" class="linha"><input type="hidden" name="id" value={h.id} /><input type="hidden" name="acao" value={h.published ? 'despublicar_historico' : 'publicar_historico'} />{h.published && <input name="motivo" aria-label="Motivo" placeholder="Motivo" required />}<button class="botao leve">{h.published ? 'Retirar' : 'Tornar vigente'}</button></form></div>)}
       <details><summary>Importar avaliação detalhada</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="importar_historico" /><label>JSON no formato descrito em docs/MOTOR.md <textarea name="json" rows="6" required></textarea></label><button class="botao">Conferir e importar</button></form></details>
     </section>
 

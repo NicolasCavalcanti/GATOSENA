@@ -1,0 +1,5 @@
+{
+  "logit_shrink": 0.05,
+  "selected_on_validation_only": true,
+  "checkpoint_contains_raw_logits": true
+}

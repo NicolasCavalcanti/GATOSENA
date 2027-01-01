@@ -1,5 +1,5 @@
 import { db, type Queryable } from './db';
-export const FLAGS = ['simulation_enabled', 'sharing_enabled', 'support_enabled', 'ads_enabled'] as const;
+export const FLAGS = ['simulation_enabled', 'sharing_enabled', 'support_enabled', 'ads_enabled', 'manual_confirmation_long'] as const;
 export type Flag = (typeof FLAGS)[number];
 
 export async function flags(): Promise<Record<Flag, boolean>> {

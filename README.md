@@ -25,7 +25,7 @@ O exemplo de ambiente liga um calendário e números **fictícios**, com aviso e
 | `npm test` | Testes de API, contrato, regras e segurança |
 | `npm run test:e2e` | Testes no navegador e de acessibilidade, depois do build |
 | `npm run migrate` | Aplica as migrações em `DATABASE_URL` |
-| `npm run admin:create -- email` | Cria um administrador com senha e autenticador |
+| `npm run admin:create -- email` | Cria um administrador com e-mail e senha |
 | `npm run brand:build` | Recria todas as versões da marca |
 
 Para testar com um Postgres real, aplique as migrações em um banco descartável e use `TEST_DATABASE_URL=... npx vitest run --no-file-parallelism`. Cada teste cria um banco `gs_teste_*` nesse servidor.
@@ -36,9 +36,10 @@ Para testar com um Postgres real, aplique as migrações em um banco descartáve
 |---|---|
 | `src/pages` | Páginas e rotas da API em `/api/v1` |
 | `src/lib` | Regras: concursos, simulação, histórico, links, cards, sessão, administração |
-| `src/lib/engine` | Adaptador do motor existente. Este repositório **não contém um motor** |
+| `src/lib/engine` | Adaptadores do motor e registro das previsões |
 | `src/lib/source` | Adaptador da fonte oficial |
 | `src/scripts` | JavaScript do navegador, sem framework |
+| `motor` | Motor PayDay em Python (`motor/pacote`, sem alteração) e o processo que calcula e registra as previsões |
 | `db/migrations` | Estrutura do banco |
 | `brand` | Marca em SVG e PNG |
 

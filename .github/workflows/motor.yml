@@ -1,0 +1,33 @@
+# Processo separado do motor: atualiza os modelos quando sai um resultado, calcula o próximo concurso e confere acertos.
+# Configuração: variável MOTOR_SITE_URL e segredo MOTOR_TOKEN em Settings > Secrets and variables > Actions.
+name: Motor
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: motor
+  cancel-in-progress: false
+jobs:
+  calcular:
+    if: vars.MOTOR_SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MOTOR_SITE_URL: ${{ vars.MOTOR_SITE_URL }}
+      MOTOR_TOKEN: ${{ secrets.MOTOR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - id: tarefa
+        run: echo "pendente=$(python motor/calcular.py --pendente)" >> "$GITHUB_OUTPUT"
+      - if: steps.tarefa.outputs.pendente == 'sim'
+        run: |
+          python -m pip install -q -r motor/pacote/requirements-full.txt
+          python -m pip install -q -r motor/pacote/requirements-torch-cpu.txt
+      - if: steps.tarefa.outputs.pendente == 'sim'
+        run: python motor/calcular.py
+        env: { PYTHONPATH: motor/pacote/src }

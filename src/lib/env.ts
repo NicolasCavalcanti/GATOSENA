@@ -41,10 +41,14 @@ export const env = {
   get engineUrl() { return get('ENGINE_URL'); },
   get engineToken() { return get('ENGINE_TOKEN'); },
   get engineCommand() { return get('ENGINE_COMMAND'); },
+  /** Credencial do processo que calcula e registra as previsões. */
+  get motorToken() { return get('MOTOR_TOKEN'); },
   /** Double de teste: números fictícios, sempre identificados na tela. Nunca em produção. */
   get testDouble() { return get('ENGINE_TEST_DOUBLE') === 'true' && !this.isProduction; },
   get googleVerification() { return get('GOOGLE_SITE_VERIFICATION'); },
   get bingVerification() { return get('BING_SITE_VERIFICATION'); },
+  /** Contêiner do Google Tag Manager com o Google Analytics. Fora de produção, só com GTM_ID, para não misturar testes com visitas. */
+  get gtmId() { return get('GTM_ID') ?? (this.isProduction ? 'GTM-NDC3T4Z9' : undefined); },
   operator: {
     get name() { return get('OPERATOR_NAME'); },
     get document() { return get('OPERATOR_DOCUMENT'); },

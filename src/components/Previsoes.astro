@@ -1,0 +1,60 @@
+---
+import { db } from '../lib/db';
+import { METHODS, METHOD_NAMES, type Method } from '../lib/engine/predictions';
+import { COUNTS, pad } from '../lib/numbers';
+import { brDate, spDate, spTime } from '../lib/time';
+
+const d = await db(), p = Astro.url.searchParams;
+const one = (v: string | null, ok: number[], def: number) => (ok.includes(Number(v)) ? Number(v) : def);
+const draws = (await d.query('select draw_number n, max(draw_date)::date dt, count(*)::int c from gs.predictions group by 1 order by 1 desc limit 30')) as any[];
+const draw = one(p.get('concurso'), draws.map((x) => x.n), draws[0]?.n ?? 0);
+const method = (METHODS as readonly string[]).includes(p.get('metodo') ?? '') ? (p.get('metodo') as Method) : 'selecao';
+const size = one(p.get('dezenas'), COUNTS, 6);
+const candidates = method === 'consensus' ? one(p.get('candidatos'), COUNTS, size) : size;
+const [row] = await d.query('select p.*, s.hits, s.actual, s.prize_counts from gs.predictions p left join gs.prediction_scores s on s.prediction_id = p.id where draw_number = $1 and method = $2 and ticket_size = $3 and candidate_size = $4 order by p.created_at desc limit 1', [draw, method, size, candidates]);
+const combos = await d.query('select * from gs.consensus_combos order by ticket_size, candidate_size');
+const [run] = await d.query('select * from gs.engine_runs order by id desc limit 1');
+const board = await d.query(
+  `select p.method, p.ticket_size t, p.candidate_size c, count(*)::int n, avg(s.hits)::float8 media, count(*) filter (where s.hits = 4)::int h4, count(*) filter (where s.hits = 5)::int h5, count(*) filter (where s.hits = 6)::int h6
+   from gs.prediction_scores s join gs.predictions p on p.id = s.prediction_id group by 1, 2, 3 order by 2, 3, 1`);
+const r = row && JSON.parse(row.response);
+const pct = (v: number) => `${(100 * v).toLocaleString('pt-BR', { maximumSignificantDigits: 6 })}%`;
+const num = (v: number, digits = 2) => v.toLocaleString('pt-BR', { maximumFractionDigits: digits });
+const when = (v: Date) => `${brDate(spDate(v))} ${spTime(v)}`;
+---
+<section class="cartao" id="previsoes"><h2>Previsões registradas</h2>
+  <p>{run ? <>Última rodada do motor: {when(run.at)}, concurso {run.draw_number}. {run.ok ? `${run.detail.saved ?? 0} previsões novas.` : `Falhou: ${run.detail.error}`}</> : 'O motor ainda não rodou.'}</p>
+  {draws.length > 0 && <form method="get" action="/admin#previsoes" class="formulario">
+    <label>Concurso <select name="concurso">{draws.map((x) => <option value={x.n} selected={x.n === draw}>{x.n}, {brDate(x.dt)}</option>)}</select></label>
+    <label>Método <select name="metodo">{METHODS.map((x) => <option value={x} selected={x === method}>{METHOD_NAMES[x]}</option>)}</select></label>
+    <label>Dezenas do jogo final <select name="dezenas">{COUNTS.map((x) => <option value={x} selected={x === size}>{x}</option>)}</select></label>
+    <label>Candidatos de cada modelo, só no consenso <select name="candidatos"><option value="">Igual ao jogo final</option>{COUNTS.map((x) => <option value={x} selected={method === 'consensus' && x === candidates && x !== size}>{x}</option>)}</select></label>
+    <button class="botao leve">Ver previsão</button></form>}
+  {draws.length > 0 && !r && <p>Não há previsão registrada para esta escolha.{method === 'consensus' && candidates !== size && ' Adicione esta combinação abaixo para que o motor a calcule.'}</p>}
+  {r && <>
+    <h3>{METHOD_NAMES[method]}, {size} dezenas{candidates !== size && `, ${candidates} candidatos por modelo`}</h3>
+    <p class="dezenas-adm" data-previsao><strong>{row!.numbers.map(pad).join(' ')}</strong></p>
+    <dl class="medidas">
+      <div data-medida="matematica"><dt>Probabilidade matemática</dt><dd>1 em {num(r.theoretical_reference.sena_probability.one_in)} ({pct(r.theoretical_reference.sena_probability.value)})</dd><p>Chance de sena de qualquer jogo completo com {size} dezenas, em sorteio justo. Cobre {num(r.theoretical_reference.simple_combinations)} combinações simples.</p></div>
+      <div data-medida="ensemble"><dt>Estimativa experimental do ensemble</dt><dd>{r.model_joint_probability === null ? 'Não se aplica a este método' : pct(r.model_joint_probability)}</dd><p>Cálculo interno do modelo. Não é a chance real, e a avaliação não demonstrou vantagem preditiva.</p></div>
+      <div data-medida="consenso"><dt>Pontos do consenso</dt><dd>{method === 'consensus' ? `${num(r.decision.primary_score)} pontos` : 'Não se aplica a este método'}</dd><p>Pontos de ordenação entre os dois modelos. Não são probabilidade.</p></div>
+    </dl>
+    {method === 'consensus' && <details><summary>Pontos por dezena</summary><div class="rolar" tabindex="0" role="region" aria-label="Pontos por dezena"><table><thead><tr><th>Dezena</th><th>Escolhida</th><th>Ensemble</th><th>Ridge</th><th>Consenso</th></tr></thead><tbody>
+      {r.decision.details.map((x: any) => <tr><td>{pad(x.number)}</td><td>{x.selected ? 'sim' : 'não'}</td><td>{num(x.ensemble_borda)}</td><td>{num(x.ridge_borda)}</td><td>{num(x.consensus_score)}</td></tr>)}</tbody></table></div></details>}
+    {method === 'selecao' && <p>Escolhida entre {num(r.decision.candidates_evaluated)} candidatas do Ridge, do ensemble e do consenso. Veio da lista {METHOD_NAMES[r.decision.source_model as Method]}, posição {num(r.decision.source_position)}. Nos {num(r.decision.past_draws)} concursos anteriores: {r.decision.past_hits.six} sena, {r.decision.past_hits.five} quina e {r.decision.past_hits.four} quadra. Essa contagem serviu para escolher, então é alta por construção e não mede chance futura.</p>}
+    <p>Registrada em {when(row!.created_at)}, antes do sorteio de {brDate(row!.draw_date)}. Motor {row!.engine_version}, histórico até o concurso {r.metadata.history_last_contest}.
+      {row!.hits === null ? ' Resultado ainda não conferido.' : ` Resultado: ${row!.actual.map(pad).join(' ')}. Acertos: ${row!.hits}. Combinações premiadas no jogo completo: ${row!.prize_counts.sena} sena, ${row!.prize_counts.quina} quina, ${row!.prize_counts.quadra} quadra.`}</p>
+    <details><summary>Hashes de auditoria</summary><ul class="hashes"><li>Histórico: {row!.history_sha256}</li><li>Pacote do motor: {row!.package_sha256}</li><li>Modelos: {row!.model_sha256 ?? 'este método não usa o snapshot do ensemble'}</li><li>Resposta: {row!.response_sha256}</li></ul></details>
+  </>}
+  <h3>Consensos com mais candidatos</h3>
+  <ul>{combos.map((c) => <li>{c.ticket_size} dezenas com {c.candidate_size} candidatos por modelo.{c.error && ' Inviável no concurso atual: há mais dezenas comuns que vagas.'}</li>)}</ul>
+  <details><summary>Adicionar combinação</summary><form method="post" action="/api/admin" class="formulario"><input type="hidden" name="acao" value="adicionar_consenso" /><label>Dezenas do jogo final <input name="tamanho" type="number" min="6" max="19" required /></label><label>Candidatos de cada modelo <input name="candidatos" type="number" min="7" max="20" required /></label><button class="botao">Adicionar</button></form></details>
+  <h3>Acertos das previsões registradas</h3>
+  {board.length ? <div class="rolar" tabindex="0" role="region" aria-label="Acertos das previsões"><table><thead><tr><th>Dezenas</th><th>Candidatos</th><th>Método</th><th>Concursos</th><th>Média</th><th>4</th><th>5</th><th>6</th></tr></thead><tbody>
+    {board.map((b) => <tr><td>{b.t}</td><td>{b.c}</td><td>{METHOD_NAMES[b.method as Method]}</td><td>{b.n}</td><td>{num(b.media)}</td><td>{b.h4}</td><td>{b.h5}</td><td>{b.h6}</td></tr>)}</tbody></table></div> : <p>Nenhum concurso com previsão registrada foi sorteado ainda.</p>}
+</section>
+<style is:global>
+  .medidas { display: grid; gap: 12px; margin: 16px 0; } .medidas > div { border: 1.5px solid #e6dcc0; border-radius: 12px; padding: 12px 16px; } .medidas dt { font-weight: 600; } .medidas dd { margin: 4px 0; font-size: 1.2rem; font-weight: 700; } .medidas p { margin: 0; }
+  #previsoes h3 { margin-top: 24px; } .dezenas-adm { font-size: 1.3rem; } .hashes { overflow-wrap: anywhere; }
+  @media (min-width: 800px) { .medidas { grid-template-columns: repeat(3, 1fr); } }
+</style>

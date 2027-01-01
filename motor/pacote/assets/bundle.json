@@ -1,0 +1,20 @@
+{
+  "bundle_version": "1.0.0",
+  "created_on": "2026-12-29",
+  "history": "data/history.csv",
+  "ensemble_snapshot": "models/ensemble_through_3099",
+  "frozen_ensemble": "forecasts/source_ensemble.json",
+  "frozen_ridge": "forecasts/source_ridge.json",
+  "historical_forecasts": "backtest/history_620.npz",
+  "fit_through_contest": 3099,
+  "fit_through_date": "2026-12-15",
+  "frozen_forecast_target": 3100,
+  "frozen_forecast_date": "2027-01-01",
+  "snapshot_prices": {
+    "price_per_simple_cents": 600,
+    "as_of": "2026-12-29",
+    "source": "https://loterias.caixa.gov.br/Paginas/Mega-Sena.aspx"
+  },
+  "source_history_sha256": "5dea98515fa7d32851b02660432692bda6ca3b739bec3bb9b4841f239379416d",
+  "source_history_note": "Project data: public history with documented partial official cross-checks; not every draw independently revalidated here."
+}

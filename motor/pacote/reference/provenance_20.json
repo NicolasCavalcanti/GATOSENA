@@ -1,0 +1,30 @@
+{
+  "created_for": "20-number evaluation",
+  "history_source_original": "/workspace/scratch/acd1d64259cf/recovered/original/PayDay_MegaSena_Backtest_v0.2/results/run01/predictions.npz",
+  "history_source_v04": "/workspace/scratch/acd1d64259cf/recovered/v04/PayDay/runs/megasena_nine_v04/test_prediction_arrays.npz",
+  "source_archives": {
+    "PayDay_MegaSena_9_Dezenas_Modelos_v0.4.zip": "769fdbf9f06e60b9e7f56fef8b2f613c2132aef9d768c8874147895ed1cdb2bd",
+    "PayDay_MegaSena_Backtest_20261228.zip": "8c682bb03c931e5bc9f7001be9430a4dd5e69f45ac8e39c22c13d545fea287ce",
+    "PayDay_MegaSena_Consenso_7_Dezenas_3100_20261228.zip": "f3be74dd5f9fe30a1fa4dfe4e3c3f19f9ca5d6314d38e912f5847f1f8072e256"
+  },
+  "input_files": {
+    "history_620.npz": "9b954c2e574075fa1f07ed13c2be768f33881c4177edb73544d5cea87e7919c7",
+    "ridge_cutoffs.csv": "6916b24bb176969ca6000d9e54176e92ba1ae6f5731d95e817c17963a16a7495",
+    "ridge_original_completion.json": "2c0f6e283a4a71f59bc61be0c929f9915e186019b53434cc7a19cd35d0acb27c",
+    "ridge_original_manifest.json": "3682e5170e64a9769c763bd2f359dedb27ebc8e77428242b8b146b7e3008afce",
+    "ridge_original_selection.json": "a220a08bff28dd085a7774093e573da6cb66ada6fea3804a3f49abde7dce797d",
+    "source_ensemble.json": "f1c9318753904a6fab94d0a20500738b3728953180a0b1e8486ff4f3c4f51bb6",
+    "source_ridge.json": "76ea9bf441577e851f579a63bf6398decd792101b7c6cb593086a703834eb369",
+    "v04_protocol_frozen.json": "7b005178d7b64dfa3e7b1718e299233651602dd990d89e92a82c0b3c5bd3221f",
+    "v04_run_complete.json": "cc8efcb6b7c87111ae97a3c50abcb9c5c0f5330a70fb93191d1f87d8112f867c",
+    "v04_selection_locked.json": "bc2cb7626a85416e0f718e40a2a82c959128c14e63bf069d0d539829db7bfd96"
+  },
+  "vendor_files": {
+    "set_distribution.py": "c0250679ba58af54fe30896be15fb1c1469a044fe36f3e6276f08de0d7578144",
+    "ticket_selection.py": "93dcec97bb543c8bf2a2ef3e8443fddc6b41f9df2c1188fe8035169b0813865a",
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "n_shared_contests": 620,
+  "target_matches_between_sources": true,
+  "ridge_cutoffs_precede_targets": true
+}

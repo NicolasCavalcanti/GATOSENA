@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process';
 import { sha256 } from '../crypto';
+import { db } from '../db';
 import { env } from '../env';
+import { findPrediction } from './predictions';
 import type { EngineAdapter, EngineOutput } from './types';
 
 /** Motor existente publicado como serviço HTTP interno. */
@@ -33,6 +35,16 @@ const process_: EngineAdapter = {
   }),
 };
 
+/** Motor de cálculo em processo separado: usa a previsão já registrada para o mesmo concurso e histórico. */
+const registro: EngineAdapter = {
+  async generate(i) {
+    const method = String(i.params.method), extra = (i.params.candidateSizes ?? {}) as Record<string, number>;
+    const p = await findPrediction(await db(), { draw: i.draw, method, ticketSize: i.numberCount, candidateSize: extra[i.numberCount] ?? i.numberCount, snapshotId: i.data.snapshotId });
+    if (!p) throw new Error('previsão ainda não calculada para este concurso');
+    return { numbers: p.numbers, predictionId: p.id };
+  },
+};
+
 /** Double de teste. NÃO é um motor: só existe para exercitar a interface fora de produção. */
 const testDouble: EngineAdapter = {
   async generate(i) {
@@ -43,6 +55,7 @@ const testDouble: EngineAdapter = {
 };
 
 export function engineAdapter(kind: string): EngineAdapter | null {
+  if (kind === 'registro') return registro;
   if (kind === 'http') return env.engineUrl ? http : null;
   if (kind === 'process') return env.engineCommand ? process_ : null;
   if (kind === 'test-double') return env.testDouble ? testDouble : null;

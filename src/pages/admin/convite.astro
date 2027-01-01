@@ -1,0 +1,24 @@
+---
+import Base from '../../layouts/Base.astro';
+import { readInvite } from '../../lib/invites';
+const t = Astro.url.searchParams.get('t') ?? '', erro = Astro.url.searchParams.get('erro');
+const invite = t ? await readInvite(t) : null;
+Astro.response.headers.set('cache-control', 'private, no-store');
+if (!invite) Astro.response.status = 410;
+---
+<Base title="Criar acesso | GatoSena" description="Área restrita." path="/admin/convite" noindex bare>
+  <div class="limite pagina leitura">
+    <h1>Criar acesso de administração</h1>
+    {erro && <p class="falha" role="alert">{erro}</p>}
+    {invite ? <>
+      <p>O acesso será criado para {invite.email}. Este convite vale uma única vez.</p>
+      <form method="post" action="/api/admin" class="cartao entrada"><input type="hidden" name="acao" value="aceitar_convite" /><input type="hidden" name="convite" value={t} />
+        <label>Senha, com 14 ou mais caracteres <input name="senha" type="password" minlength="14" autocomplete="new-password" required /></label>
+        <button class="botao">Criar acesso</button></form>
+    </> : <p>Este convite não vale mais. Se você já criou o acesso, <a href="/admin/entrar">entre por aqui</a>.</p>}
+  </div>
+</Base>
+<style>
+  .entrada { display: grid; gap: 16px; max-width: 460px; } .entrada label { display: grid; gap: 6px; font-weight: 600; }
+  .entrada input { min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--linha); border-radius: 12px; font: 400 1rem var(--corpo); }
+</style>

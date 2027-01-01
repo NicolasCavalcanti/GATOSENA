@@ -1,0 +1,18 @@
+{
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "versions": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "scikit-learn": "1.8.0",
+    "threadpoolctl": "3.6.0",
+    "joblib": "1.5.3",
+    "openpyxl": "3.1.5",
+    "tzdata": "2026.6",
+    "torch": "2.16.0+cpu",
+    "ephem": "4.2.1"
+  },
+  "reference_date": "2026-12-29",
+  "torch_device": "cpu",
+  "source_installation": "Package source; standalone deps in isolated runtime. No GPU or external inference API."
+}

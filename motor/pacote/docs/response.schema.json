@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:payday:predict-response:1.0.0",
+  "title": "PayDay prediction response v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "engine_version",
+    "request",
+    "selected_numbers",
+    "selected_numbers_formatted",
+    "theoretical_reference",
+    "model_joint_probability",
+    "model_marginals",
+    "decision",
+    "candidate_decisions",
+    "component_marginals",
+    "metadata"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "engine_version": {
+      "const": "1.0.0"
+    },
+    "request": {
+      "type": "object"
+    },
+    "selected_numbers": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 60
+      }
+    },
+    "selected_numbers_formatted": {
+      "type": "string"
+    },
+    "theoretical_reference": {
+      "type": "object",
+      "required": [
+        "sena_probability",
+        "simple_combinations",
+        "cost"
+      ]
+    },
+    "model_joint_probability": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "model_marginals": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "minItems": 60,
+      "maxItems": 60,
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "decision": {
+      "type": "object"
+    },
+    "candidate_decisions": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "component_marginals": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "history_last_contest",
+        "history_last_date",
+        "history_csv_sha256",
+        "real_world_predictive_advantage_established",
+        "bet_submission_performed"
+      ],
+      "properties": {
+        "real_world_predictive_advantage_established": {
+          "const": false
+        },
+        "bet_submission_performed": {
+          "const": false
+        }
+      }
+    }
+  }
+}

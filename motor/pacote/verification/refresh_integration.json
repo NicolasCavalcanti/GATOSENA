@@ -1,0 +1,30 @@
+{
+  "status": "complete",
+  "refresh_protocol": "append-only-frozen-hyperparameter-refit-v1",
+  "output_directory": "/workspace/scratch/acd1d64259cf/work/engine_refresh_validation",
+  "fit_through_contest": 3099,
+  "fit_through_date": "2026-12-15",
+  "ready_for_contest": 3100,
+  "announced_next_draw_date_required": true,
+  "new_observations": 0,
+  "same_history_refit": true,
+  "hyperparameters_reselected": false,
+  "calibration_reselected": false,
+  "ensemble_observations_after_refit": 0,
+  "future_performance_measured": false,
+  "history_source_sha256": "05514651d2d1eac0d3228d2eae48e4a087bbd8aa84eb3ead6c193eb9ce7ffc53",
+  "history_canonical_sha256": "c8e4051c1cf24007257395635fd74ddb6a7ba9b4c11329ab35576aa546230758",
+  "template_exogenous_max_absolute_difference": 0.0,
+  "artifact_sha256": {
+    "model_card.json": "857cf8f3296e1e431f9adea55312fa91b2962b77a4bcde6021513417e45c384e",
+    "observed_history.npz": "942d733eca85543866a955a71370194f0e01c1459ef0cc73b0fdfe3a858bf970",
+    "bayes_frequency.json": "2a74613fdb669dd8baf408124c893765f3f72efc9b7e1c91ce108fa046aa4ab7",
+    "markov_switching.json": "cc6c4346d99933d6bfab291e553d0fc16a3ce2c25a8830e1c23d3df6a1b78593",
+    "reservoir.npz": "0c34ff9a798061cfbd53bacfd67b18aaa96828e4a0a2b4c708f30ad0026a3159",
+    "nhits_adapted.pt": "dccf6e48fda0a9fbf021f534e7a67add9ab5e70fc1951a316d8dd18a49759c6c",
+    "ensemble_initial_state.json": "e90229459faaba290d3d866a71d27f9910635d75c82b87537f2c192ae1d36e0f",
+    "nhits_calibration.json": "409bf59a5839876d62c915a90b8e3c376fbb4aaab755ee6bfb4d91476daace09",
+    "neural_training.json": "1cc4e5534756d620a69e6b16df8d8cb7d81c9189eb8a949d2c016532f86c667a"
+  },
+  "duration_seconds": 3.919260122999958
+}
