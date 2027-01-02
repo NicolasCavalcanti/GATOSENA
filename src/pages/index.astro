@@ -6,7 +6,7 @@ import { flags } from '../lib/settings';
 import { supportProvider } from '../lib/support';
 import { COUNTS } from '../lib/numbers';
 import { brDate, spDate, spTime, TZ } from '../lib/time';
-import { FAQ, faqPage, HOME_DESCRIPTION, HOME_TITLE, ODDS, organization, TOTAL, webApp, website } from '../lib/seo';
+import { BET_PRICE, FAQ, faqPage, isVirada, HOME_DESCRIPTION, HOME_TITLE, ODDS, organization, TOTAL, webApp, website } from '../lib/seo';
 
 const [next, flag] = await Promise.all([peekNextDraw().catch(() => null), flags().catch(() => null)]);
 const prize = next && await prizeFor(next).catch(() => null);
@@ -118,7 +118,7 @@ Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=60, st
 
     {next && (
       <section class="secao" aria-labelledby="proximo">
-        <h2 id="proximo">Próximo concurso da Mega-Sena</h2>
+        <h2 id="proximo">Próximo concurso da Mega-Sena{isVirada(next.date) && ': Mega da Virada'}</h2>
         <p class="leitura">O próximo sorteio confirmado é o <strong>concurso {next.number}</strong>, {weekday}, <time datetime={next.scheduled_at!.toISOString()}>{brDate(next.date)} às {spTime(next.scheduled_at!)}</time>, no horário de Brasília. Você pode simular até o início do sorteio. Esse limite vale só para a simulação: o prazo para apostar é definido pela CAIXA e termina antes.</p>
       </section>
     )}
@@ -126,17 +126,18 @@ Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=60, st
     <section class="secao" aria-labelledby="chances">
       <div class="duas">
         <div class="leitura">
-          <h2 id="chances">Quantas combinações cabem em 6 a 20 dezenas</h2>
+          <h2 id="chances">Quanto custa e qual a chance de 6 a 20 dezenas</h2>
           <p>A Mega-Sena sorteia 6 números entre 60. Existem {nf.format(TOTAL)} combinações possíveis de seis dezenas, e todas têm a mesma chance de sair.</p>
           <p>Quando você escolhe mais de seis dezenas, elas formam vários grupos de seis ao mesmo tempo. Com 7 dezenas são 7 grupos. Com 10 dezenas são 210. A tabela mostra essa conta para cada quantidade.</p>
-          <p>Mais dezenas também deixam a aposta mais cara na lotérica, na mesma proporção. A tabela explica a matemática e não recomenda uma quantidade.</p>
+          <p>Mais dezenas também deixam a aposta mais cara na lotérica, na mesma proporção: cada grupo de seis custa {reais(BET_PRICE.brl)}. A tabela explica a matemática e não recomenda uma quantidade.</p>
           <p>Nenhum gerador de números muda a probabilidade do sorteio, e isso vale para o GatoSena. Ele ajuda você a montar uma combinação para o próximo concurso.</p>
+          <p>Veja também os <a href="/numeros-mais-sorteados">números mais sorteados da Mega-Sena</a> e <a href="/mega-da-virada">como funciona a Mega da Virada</a>.</p>
         </div>
         <div>
-          <table>
-            <caption>Grupos de seis dezenas e probabilidade de acertar a sena</caption>
-            <thead><tr><th scope="col">Dezenas</th><th scope="col">Grupos de seis</th><th scope="col">Probabilidade</th></tr></thead>
-            <tbody>{ODDS.map((o) => <tr><td>{o.n}</td><td>{nf.format(o.games)}</td><td>1 em {nf.format(o.oneIn)}</td></tr>)}</tbody>
+          <table class="precos">
+            <caption>Preço da aposta e probabilidade de acertar a sena. Preços conferidos em {brDate(BET_PRICE.checked)}; confirme na CAIXA antes de apostar.</caption>
+            <thead><tr><th scope="col">Dezenas</th><th scope="col">Grupos de seis</th><th scope="col">Preço na lotérica</th><th scope="col">Chance da sena</th></tr></thead>
+            <tbody>{ODDS.map((o) => <tr><td>{o.n}</td><td>{nf.format(o.games)}</td><td>{reais(o.games * BET_PRICE.brl)}</td><td>1 em {nf.format(o.oneIn)}</td></tr>)}</tbody>
           </table>
         </div>
       </div>

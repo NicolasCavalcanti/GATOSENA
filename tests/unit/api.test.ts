@@ -12,6 +12,7 @@ import { GET as simCard } from '../../src/pages/api/v1/simulations/[id]/card';
 import { POST as share } from '../../src/pages/api/v1/shares/index';
 import { DELETE as revoke, GET as readShare } from '../../src/pages/api/v1/shares/[id]/index';
 import { GET as shareCard } from '../../src/pages/api/v1/shares/[id]/card';
+import { POST as events } from '../../src/pages/api/events';
 import { ACTIONS } from '../../src/lib/admin-actions';
 import type { Db } from '../../src/lib/db';
 import { cleanup } from '../../src/lib/maintenance';
@@ -285,4 +286,15 @@ describe('avaliação interna do algoritmo', () => {
     await expect(importHistory(d, { ...base, draws: [rows[0]!, rows[0]!] }, 't')).rejects.toThrow(/mais de uma/);
     await expect(importHistory(d, { ...base, draws: [{ ...rows[0]!, number: 99 }] }, 't')).rejects.toThrow(/sem resultado oficial/);
   });
+});
+
+test('conta resultados vistos no Brasil e no exterior uma vez, com consentimento', async () => {
+  const see = async (code: string | undefined, consent = true) => {
+    const id = (await sim()).json.id; if (consent) jar.set('gatosena_consent', 'analytics'); else jar.delete('gatosena_consent');
+    const go = () => hit(events, { method: 'POST', jar, body: { event: 'simulation_succeeded', dim: '', simulationId: id }, locals: code ? { netlify: { context: { geo: { country: { code } } } } } : {},
+      headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36' } });
+    await go(); await go();
+  };
+  await see('BR', false); await see('BR'); await see('BR'); await see('US'); await see(undefined);
+  expect(await d.query(`select event, count::int n from gs.metrics_daily where event like 'audience_%' order by event`)).toEqual([{ event: 'audience_abroad', n: 1 }, { event: 'audience_brazil', n: 2 }]);
 });

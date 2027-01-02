@@ -1,5 +1,5 @@
 import { isbot } from 'isbot';
-import { api, clientIp, jsonBody, requireOrigin } from '../../lib/http';
+import { api, clientCountry, clientIp, jsonBody, requireOrigin } from '../../lib/http';
 import { db } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { limitIp } from '../../lib/limits';
@@ -26,5 +26,8 @@ export const POST = api(async (c) => {
     if (!fresh.length) return done;
   }
   await track(b.event as ClientEvent, b.dim as string);
+  // Mostra se quem simula está no Brasil, já sem robôs e só com consentimento.
+  const country = b.event === 'simulation_succeeded' && clientCountry(c);
+  if (country) await track(country === 'BR' ? 'audience_brazil' : 'audience_abroad');
   return done;
 });

@@ -1,9 +1,8 @@
 import { db, type Queryable } from './db';
 import { env } from './env';
+import { BET_PRICE, isVirada } from './seo';
 import type { DrawMoney } from './source/types';
 
-/** Preço da aposta simples, conferido em 30/12/2026. */
-export const PRICE = 6;
 /** Uma aposta de seis dezenas acerta a quina 1 vez em 154.518 e a quadra 1 vez em 2.332. */
 export const ODDS_QUINA = 50_063_860 / 324, ODDS_QUADRA = 50_063_860 / 21_465;
 /**
@@ -12,7 +11,6 @@ export const ODDS_QUINA = 50_063_860 / 324, ODDS_QUADRA = 50_063_860 / 21_465;
  * fica na faixa isenta. Fontes e conferência com 2025 em docs/OPERACAO.md.
  */
 const VIRADA = { quina: 0.05, quadra: 0.05, gross: 0.4168, net: 0.7 };
-const isVirada = (date: string) => /-(12-31|01-01)$/.test(date);
 
 /** `quina` e `quadra` são a média por aposta simples premiada. */
 export interface PrizeView { estimated: number; quina: number | null; quadra: number | null; basis: 'virada' | 'rateio' | null; basisDraw: number | null; asOf: Date; via: string | null }
@@ -23,7 +21,7 @@ interface Row { number: number; date: string | null; estimated: string | null; c
  * quantas pessoas apostam: é preço × parte da arrecadação paga à faixa × 1/chance. Sai de 5 em 5 no terceiro algarismo.
  */
 function each(share: number, odds: number) {
-  const v = PRICE * share * odds, step = 5 * 10 ** (Math.floor(Math.log10(v)) - 2);
+  const v = BET_PRICE.brl * share * odds, step = 5 * 10 ** (Math.floor(Math.log10(v)) - 2);
   return Math.round(v / step) * step;
 }
 

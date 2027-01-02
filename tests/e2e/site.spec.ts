@@ -162,7 +162,7 @@ test('jornada completa pelo teclado', async ({ page }) => {
   await page.keyboard.press('Tab'); await expect(page.locator('#copiar')).toBeFocused();
 });
 
-for (const path of ['/', '/sobre', '/contato', '/termos', '/privacidade', '/cookies', '/apoio', '/admin/entrar', '/nao-existe']) test(`acessibilidade e SEO: ${path}`, async ({ page }) => {
+for (const path of ['/', '/mega-da-virada', '/numeros-mais-sorteados', '/sobre', '/contato', '/termos', '/privacidade', '/cookies', '/apoio', '/admin/entrar', '/nao-existe']) test(`acessibilidade e SEO: ${path}`, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); const res = await page.goto(path); expect(res!.status()).toBe(path === '/nao-existe' ? 404 : 200);
   if (path === '/') { await expect(page.locator('#gerar')).toBeEnabled(); await generate(page, 20); await page.click('#abrir-opcoes'); }
   const r = await new AxeBuilder({ page: page as any }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
@@ -172,11 +172,16 @@ for (const path of ['/', '/sobre', '/contato', '/termos', '/privacidade', '/cook
 
 test('conteúdo essencial está no HTML, sem JavaScript', async ({ request }) => {
   const html = await (await request.get('/')).text();
-  for (const t of ['<title>Gerador de números da Mega-Sena | GatoSena</title>', 'Simule seu próximo jogo da Mega-Sena</h1>', 'Preciso pagar?', 'lang="pt-BR"', '1 em 50.063.860', 'Próximo concurso da Mega-Sena']) expect(html).toContain(t);
+  for (const t of ['<title>Gerador de números da Mega-Sena | GatoSena</title>', 'Simule seu próximo jogo da Mega-Sena</h1>', 'Preciso pagar?', 'lang="pt-BR"', '1 em 50.063.860', 'Quantos números posso marcar', '232.560', 'Próximo concurso da Mega-Sena']) expect(html).toContain(t);
   expect(html.match(/rel="canonical" href="([^"]+)"/)![1]).toBe('http://localhost:4401/');
   const ld = JSON.parse(html.match(/application\/ld\+json">(.+?)<\/script>/s)![1]!); expect(ld['@graph'].map((x: any) => x['@type'])).toEqual(['Organization', 'WebSite', 'WebApplication', 'FAQPage']);
   expect(html).toContain('<meta name="google-adsense-account" content="ca-pub-3627969882208320">'); expect(html).not.toContain('googlesyndication');
   expect(await (await request.get('/admin/entrar')).text()).not.toContain('google-adsense-account');
   expect(await (await request.get('/ads.txt')).text()).toBe('google.com, pub-3627969882208320, DIRECT, f08c47fec0942fa0\n');
   const r = await request.get('/sobre/', { maxRedirects: 0 }); expect(r.status()).toBe(301); expect(r.headers().location).toBe('/sobre');
+});
+
+test('páginas de histórico usam os concursos oficiais', async ({ request }) => {
+  const top = await (await request.get('/numeros-mais-sorteados')).text(); for (const t of ['3.099 concursos', '365 vezes', '250 vezes']) expect(top).toContain(t);
+  const virada = await (await request.get('/mega-da-virada')).text(); for (const t of ['10 e 33, em 5 das 17 edições', '09 13 21 32 33 59', '10 27 40 46 49 58']) expect(virada).toContain(t);
 });

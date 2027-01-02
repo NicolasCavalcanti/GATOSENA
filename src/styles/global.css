@@ -127,6 +127,10 @@ caption { text-align: left; padding-bottom: 10px; color: #35544a; }
 th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid #e6dcc0; }
 th:first-child, td:first-child { text-align: left; }
 thead th { line-height: 1.3; vertical-align: bottom; }
+@media (max-width: 480px) { .precos { font-size: .875rem; } .precos th, .precos td { padding-inline: 4px; } }
+.ranking { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; }
+.ranking li { display: flex; gap: 10px; align-items: baseline; margin: 0; padding: 8px 0; border-bottom: 1px solid #e6dcc0; }
+.ranking strong { font-size: 1.25rem; }
 .faq details { border-bottom: 1px solid #e0d5b5; }
 .faq summary { cursor: pointer; padding: 14px 36px 14px 0; font-weight: 600; min-height: 48px; list-style: none; position: relative; }
 .faq summary::-webkit-details-marker { display: none; }

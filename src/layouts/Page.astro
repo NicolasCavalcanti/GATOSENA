@@ -1,10 +1,10 @@
 ---
 import Base from './Base.astro';
 import { breadcrumb, organization, website } from '../lib/seo';
-interface Props { title: string; h1: string; name: string; description: string; path: string; noindex?: boolean; updated?: string }
-const { title, h1, name, description, path, noindex, updated } = Astro.props;
+interface Props { title: string; h1: string; name: string; description: string; path: string; noindex?: boolean; updated?: string; ttl?: number }
+const { title, h1, name, description, path, noindex, updated, ttl = 3600 } = Astro.props;
 Astro.response.headers.set('cache-control', 'public, max-age=0, must-revalidate');
-Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=3600');
+Astro.response.headers.set('netlify-cdn-cache-control', `public, s-maxage=${ttl}`);
 ---
 <Base title={title} description={description} path={path} noindex={noindex} jsonLd={noindex ? [] : [organization(), website(), breadcrumb(name, path)]}>
   <article class="limite pagina">
